@@ -5,6 +5,13 @@ All notable changes to Konode. Format loosely follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Package CI now publishes each successful build.** A push to `main` or a manual run
+  builds the source zips, creates a `ci-*` tag, and attaches both Chrome and Firefox
+  zips plus their SHA-256 checksums to a GitHub Release for that tag. Pull requests still
+  build and upload artifacts only; the official `v*` release workflow is unchanged.
+
 ## [1.8.0] - 2026-12-03
 
 ### Added

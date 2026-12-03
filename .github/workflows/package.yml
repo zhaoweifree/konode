@@ -3,6 +3,10 @@ name: Package
 # Build the public, source-variant zips on ordinary pushes, not only on a release tag.
 # The store variant needs Konode's Google OAuth client secret and stays a manual build:
 # CI has no .env, and `package:source` proves the artifacts contain no secret.
+#
+# Every successful non-PR run also creates a `ci-*` tag and a GitHub Release carrying
+# both zips. Pull requests only get workflow artifacts: a fork cannot push a tag, and
+# a PR must never publish a build. The official `v*` tag flow stays in release.yml.
 
 on:
   push:
@@ -54,3 +58,64 @@ jobs:
             web-ext-artifacts/source/*.zip
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    needs: package
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+
+      - name: Download packaged zips
+        uses: actions/download-artifact@v4
+        with:
+          name: konode-source-${{ github.run_id }}
+          path: web-ext-artifacts/source
+
+      - name: Create and push CI tag
+        id: tag
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          short="$(git rev-parse --short=7 HEAD)"
+          tag="ci-${version}-r${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}-${short}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" "$GITHUB_SHA" \
+            -m "CI build $tag" \
+            -m "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push origin "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Attach zips to the CI tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(web-ext-artifacts/source/*.zip)
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "Expected two zips, found ${#files[@]}" >&2
+            exit 1
+          fi
+          {
+            echo "Automated source build of $GITHUB_SHA on $GITHUB_REF_NAME."
+            echo
+            echo "Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "These are source builds: no Google OAuth client secret is compiled in."
+            echo
+            echo "SHA-256:"
+            for file in "${files[@]}"; do
+              printf '%s  %s\n' "$(sha256sum "$file" | cut -d' ' -f1)" "$(basename "$file")"
+            done
+          } > release-notes.md
+          gh release create "$TAG" "${files[@]}" \
+            --title "$TAG" \
+            --notes-file release-notes.md
