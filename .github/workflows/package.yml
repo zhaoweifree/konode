@@ -1,0 +1,56 @@
+name: Package
+
+# Build the public, source-variant zips on ordinary pushes, not only on a release tag.
+# The store variant needs Konode's Google OAuth client secret and stays a manual build:
+# CI has no .env, and `package:source` proves the artifacts contain no secret.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Check
+        run: npm run check
+
+      - name: Package source builds
+        run: npm run package:source
+
+      # The Firefox manifest drops `debugger`, which the source build still ships for
+      # Chromium. Lint the built tree the same way a local `npm run lint:firefox` does.
+      - name: Lint Firefox build
+        run: npm run lint:firefox
+
+      - name: Upload installable zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: konode-source-${{ github.run_id }}
+          path: |
+            web-ext-artifacts/source/*.zip
+          if-no-files-found: error
+          retention-days: 14

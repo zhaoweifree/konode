@@ -690,7 +690,7 @@
     "message": "密碼 / 應用程式權杖"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode 不會透過 $SCHEME$ 連線，因為你的密碼會以未加密的方式送出。",
+    "message": "透過 $SCHEME$ 連線時，WebDAV 密碼會以明文傳送。請僅在可信的網路中使用。",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -699,7 +699,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "請改用 $SCHEME$。",
+    "message": "如可行，請優先使用 $SCHEME$。",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -741,7 +741,7 @@
     "message": "沒有取得存取 WebDAV 伺服器的權限。"
   },
   "webdav_err_http": {
-    "message": "Konode 不會透過 http:// 連線到 WebDAV 伺服器，因為每次請求都會以未加密的方式送出你的使用者名稱和密碼。請改用 https:// 網址。http:// 只適用於這台電腦上的伺服器（localhost）。"
+    "message": "透過 http:// 連線時，WebDAV 使用者名稱與密碼會以明文傳送。請僅在可信的網路（例如自己的區域網路）中使用；如可行，請優先使用 https://。"
   },
   "opt_err_pass_too_short": {
     "message": "請至少用 $MIN$ 個字元。同步過的資料可能被離線破解，太短的通關密語會被破解出來。越長越好，或是產生一把金鑰。",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "傳送此分頁"
+  },
+  "opt_tls_section": {
+    "message": "不安全的 TLS（忽略憑證錯誤）"
+  },
+  "opt_tls_label": {
+    "message": "忽略憑證錯誤（允許自我簽署）"
+  },
+  "opt_tls_desc": {
+    "message": "讓 WebDAV 接受自我簽署或不受信任的憑證。僅 Chromium 支援：需要偵錯工具權限，瀏覽器會顯示「已連結偵錯工具」提示。請僅在可信網路中使用。"
+  },
+  "opt_tls_unsupported": {
+    "message": "此瀏覽器不支援忽略憑證錯誤。請在可信區域網路使用 http://，或安裝伺服器憑證。"
   }
 }

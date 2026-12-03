@@ -690,7 +690,7 @@
     "message": "Passwort / App-Token"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode verbindet sich nicht über $SCHEME$, weil dein Passwort sonst unverschlüsselt übertragen würde.",
+    "message": "Über $SCHEME$ wird dein WebDAV-Passwort unverschlüsselt gesendet. Nur in einem vertrauenswürdigen Netzwerk verwenden.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -699,7 +699,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Verwende $SCHEME$.",
+    "message": "Wenn möglich $SCHEME$ bevorzugen.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -741,7 +741,7 @@
     "message": "Die Berechtigung für den Zugriff auf den WebDAV-Server wurde nicht erteilt."
   },
   "webdav_err_http": {
-    "message": "Konode verbindet sich nicht über http:// mit einem WebDAV-Server, weil dein Benutzername und dein Passwort sonst bei jeder Anfrage unverschlüsselt übertragen würden. Verwende eine https://-Adresse. http:// funktioniert nur für einen Server auf diesem Computer (localhost)."
+    "message": "Über http:// werden WebDAV-Benutzername und -Passwort unverschlüsselt gesendet. Nur in einem vertrauenswürdigen Netzwerk wie dem eigenen LAN verwenden; https:// ist sicherer, wenn verfügbar."
   },
   "opt_err_pass_too_short": {
     "message": "Verwende mindestens $MIN$ Zeichen. Synchronisierte Daten lassen sich offline angreifen, eine kurze Passphrase ist also erratbar. Länger ist besser, oder generiere einen Schlüssel.",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "Diesen Tab senden"
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }

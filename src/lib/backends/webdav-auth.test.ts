@@ -233,3 +233,32 @@ describe("WebDAV requests never carry the browser's cookies", () => {
     expect(seen.filter((s) => s.credentials !== "omit")).toEqual([]);
   });
 });
+
+// LAN self-hosting: a WebDAV server on the local network often has no certificate,
+// so an http:// address has to be configurable. The UI warns that Basic auth is
+// readable in transit; the backend must not refuse it (Gitea/S3 still do).
+describe("WebDAV accepts a plain http:// server on the LAN", () => {
+  const lanConfig = (): BackendConfig => ({
+    ...config("ben", "pw"),
+    webdav: { url: "http://192.168.1.10:8080/dav/", username: "ben", password: "pw" },
+  });
+
+  it("connects, tests and uploads over http", async () => {
+    const seen = captureAuth();
+    const dav = new WebDAVBackend(lanConfig());
+    await expect(dav.connect()).resolves.toBeUndefined();
+    await expect(dav.testConnection()).resolves.toEqual({ ok: true, message: "Connected to 192.168.1.10" });
+    await expect(dav.upload(packet())).resolves.toBeUndefined();
+    expect(seen).not.toHaveLength(0);
+    for (const h of seen) expect(h).toMatch(/^Basic /);
+  });
+
+  it("still refuses a scheme that is neither http nor https", async () => {
+    const bad: BackendConfig = {
+      ...config("ben", "pw"),
+      webdav: { url: "file:///etc/passwd", username: "ben", password: "pw" },
+    };
+    await expect(new WebDAVBackend(bad).connect()).rejects.toThrow(/http:\/\/ or https:\/\//);
+    expect(await new WebDAVBackend(bad).testConnection()).toMatchObject({ ok: false });
+  });
+});

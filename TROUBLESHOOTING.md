@@ -169,15 +169,25 @@ repo) will fail.
 
 ## WebDAV
 
-**An `http://` address is refused.**
-Konode connects to a WebDAV server only over `https://`, because WebDAV sends your username
-and password with every request and `http://` sends them readable to anyone on the way
-([#83](https://github.com/konabe-studio/konode/issues/83)). The one exception is a server on
-the same computer (`localhost` or `127.0.0.1`). Use your server's `https://` address; for a
-home server, a reverse proxy with a certificate (for example from Let's Encrypt) does it. In
-1.5.1 the refusal reads as if permission to reach the server was not granted, which looks
-like an account problem but is the same thing. From the next version the message says
-`http://` is not allowed.
+**An `http://` WebDAV address is accepted, with a warning.**
+WebDAV sends your username and password with every request, and `http://` sends them readable
+to anyone on the path ([#83](https://github.com/konabe-studio/konode/issues/83)). Konode
+nevertheless accepts a plain `http://` server address so a DAV server on your own LAN can be
+used without a certificate; the setup and settings screens warn about the risk. Only do this
+on a network you trust. For a server reachable from outside, use its `https://` address —
+for a home server, a reverse proxy with a certificate (for example from Let's Encrypt) does
+it. Gitea and S3 still refuse `http://` except on `localhost` or `127.0.0.1`.
+
+**The WebDAV server uses a self-signed certificate — `NET::ERR_CERT_AUTHORITY_INVALID`.**
+Turn on Settings → Storage → **Insecure TLS / Ignore certificate errors**. Chromium cannot
+be told to accept a certificate through `fetch()` alone, so Konode opens a small bridge
+tab, attaches the browser debugger to that tab, and sends WebDAV requests through it with
+`Network.setIgnoreCertificateErrors`. The browser shows a "Debugger attached" infobar
+while the option is on; the `debugger` permission is granted at install and is also
+displayed by the browser. The option is Chromium-only — Firefox has no debugger API, so
+use plain `http://` on a trusted LAN or install the certificate in the OS trust store
+instead. This disables certificate checking for these requests: only use it against a
+server you trust.
 
 **The same username and password work in one browser but fail in another (Nextcloud).**
 Konode says the username or password is wrong, yet the same account syncs from another

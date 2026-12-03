@@ -5,7 +5,31 @@ All notable changes to Konode. Format loosely follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-03
+
 ### Added
+
+- **Automatic packaging in CI.** Every push to `main` and every pull request now builds
+  the source-variant Chrome and Firefox zips, runs the full check plus Firefox lint, and
+  uploads both zips as a workflow artifact. Version tags still publish a GitHub Release
+  with the same source builds, as before.
+- **Insecure TLS for self-hosted WebDAV.** Settings → Storage now has an **Ignore
+  certificate errors** switch for WebDAV, so a server with a self-signed or otherwise
+  untrusted certificate can be used. Chromium cannot bypass certificate checks from
+  `fetch()` on its own, so Konode opens a small bridge tab, attaches the debugger to it
+  and sends WebDAV requests through that tab with `Network.setIgnoreCertificateErrors`.
+  The option requires the `debugger` permission (granted at install, since Chromium does
+  not allow it as optional) and the browser shows a "Debugger attached" infobar while it
+  is on. Firefox has no debugger API and the switch is hidden there. Certificate checking
+  is disabled only for these WebDAV requests — use it only on a network you trust.
+
+- **Custom WebDAV over plain `http://`.** A self-hosted DAV server on your LAN no longer
+  needs a certificate: the full `http://` address is accepted in setup and Settings, and
+  Konode asks the browser for that host at runtime (`http://*/*` as an optional host
+  permission, never granted at install). Because WebDAV sends your username and password
+  with every request, the address field carries a warning that `http://` exposes them on
+  the way and that `https://` is preferable when available. Gitea and S3 keep requiring
+  `https://` except on the same computer.
 
 - **S3-compatible storage (#52).** A new **S3-compatible** card, in setup and under Settings →
   Storage, syncs to a bucket on Amazon S3 or any service that speaks its API: MinIO, RustFS,

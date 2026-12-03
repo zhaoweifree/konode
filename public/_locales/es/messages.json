@@ -681,7 +681,7 @@
     "message": "Contraseña / Token de la aplicación"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode no se conecta por $SCHEME$, porque tu contraseña se enviaría sin cifrar.",
+    "message": "A través de $SCHEME$, tu contraseña WebDAV se envía sin cifrar. Úsalo solo en una red de confianza.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -690,7 +690,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Utiliza $SCHEME$.",
+    "message": "Prefiere $SCHEME$ cuando sea posible.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -732,7 +732,7 @@
     "message": "No se autorizó el permiso para acceder al servidor WebDAV."
   },
   "webdav_err_http": {
-    "message": "Konode no se conecta a un servidor WebDAV por http://, porque tu nombre de usuario y tu contraseña se enviarían sin cifrar en cada solicitud. Usa una dirección https://. http:// solo funciona con un servidor en este equipo (localhost)."
+    "message": "Con http://, tu usuario y contraseña WebDAV se envían sin cifrar. Úsalo solo en una red de confianza, como tu LAN; https:// es más seguro cuando está disponible."
   },
   "opt_err_pass_too_short": {
     "message": "Usa al menos $MIN$ caracteres. Los datos sincronizados pueden ser objeto de ataques sin conexión, por lo que una passphrase corta es fácil de adivinar. Cuanto más larga, mejor; o bien, genera una clave.",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "Enviar esta pestaña"
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }

@@ -106,6 +106,7 @@ import { KEYS, normalizeRemoteExtensions, sendContextMenuOn, setRateAnswered, ty
 import { menusApi } from "@/lib/sent-tabs-browser";
 import { auditLogText } from "@/lib/utils/audit-text";
 import { isRefusedHttpUrl, isSafeContentUrl, isSecureBackendUrl } from "@/lib/utils/url";
+import { disableInsecureTls, enableInsecureTls, supportsInsecureTls } from "@/lib/utils/insecure-tls";
 import { forgeBaseUrl } from "@/lib/backends/gitea-backend";
 import { inferS3Region, s3PathStyle, s3Prefix, s3Target, s3SettingsProblem } from "@/lib/backends/s3-backend";
 import { defaultOtherRootId } from "@/lib/utils/bookmark-roots";
@@ -344,6 +345,7 @@ export default function OptionsApp() {
   // while the passphrase field that triggers most of them lives in Advanced. So on
   // three of the four tabs Save just did nothing, with no explanation anywhere.
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [tlsError, setTlsError] = useState<string | null>(null);
   const [testing, setTesting]     = useState(false);
 
   // What this browser can actually sync, and why a toggle refused to move. Both live
@@ -986,9 +988,9 @@ export default function OptionsApp() {
     }
   };
 
-  // Shown under any WebDAV card whose URL Konode refuses because it would send the
-  // password in the clear. The same test as the backend's, so the card never warns about
-  // an address that works, or stays quiet about one Save will refuse (127.0.0.2 did).
+  // Shown under any WebDAV card with a non-loopback http:// address. The backend now
+  // accepts these (self-hosted DAV on a LAN), so this is a warning, not a refusal: Basic
+  // auth is readable in transit. Loopback http stays out of it — no network path to sniff.
   const webdavHttpWarn = () => {
     const u = getBackend("webdav")?.webdav?.url ?? "";
     if (!isRefusedHttpUrl(u)) return null;
@@ -1018,14 +1020,13 @@ export default function OptionsApp() {
   // request it at runtime (optional_host_permissions). Must run inside a user
   // gesture, so call it first — before any await — in the click handlers below.
   //
-  // A plain http:// address is refused here, before the prompt (#83). The manifest asks
-  // for http only on localhost, so the request could never succeed, and the user was told
-  // the permission was not granted, which reads as a problem with their server account.
-  // The check is synchronous, so the click's gesture still reaches the request.
+  // Both schemes are accepted now (http://*/* is an optional host permission), so
+  // only a URL that is neither http nor https is a bad address. The warning above
+  // still says what the user is letting the browser send in the clear. The check is
+  // synchronous, so the click's gesture still reaches the request.
   const requestWebdavHostPermission = async (): Promise<PermissionOutcome | "bad-url" | "insecure"> => {
     const url = getBackend("webdav")?.webdav?.url;
-    if (!url) return "bad-url";
-    if (isRefusedHttpUrl(url)) return "insecure";
+    if (!url || !isSecureBackendUrl(url, true)) return "bad-url";
     try {
       const origin = new URL(url).origin + "/*";
       return await ensurePermission({ origins: [origin] });
@@ -1047,6 +1048,22 @@ export default function OptionsApp() {
         : outcome === "bad-url"
           ? t("opt_err_perms_bad_url")
           : t("opt_err_perms_denied");
+
+  // Self-signed WebDAV: the debugger permission is granted at install, but attaching
+  // CDP to the bridge tab has to happen from this click so the browser can show its
+  // consent prompt. Only the WebDAV config row carries the flag — other backends keep
+  // normal certificate checking.
+  const toggleInsecureTls = async (on: boolean) => {
+    setTlsError(null);
+    try {
+      if (on) await enableInsecureTls();
+      else await disableInsecureTls();
+      const c = getBackend("webdav")?.webdav;
+      if (c) updateBackend("webdav", { webdav: { ...c, insecureTls: on } });
+    } catch (e) {
+      setTlsError(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   // Gitea / Forgejo: the instance is a host of the user's own, like a WebDAV server, so the
   // same rules hold: http is refused before the prompt (#83), and the request is the first
@@ -2255,6 +2272,43 @@ export default function OptionsApp() {
                   </div>
                 )}
               </div>
+
+              {/* Certificate checking is a property of the WebDAV connection, so the
+                  switch sits here beside the provider and its other connection settings. */}
+              {settings.active_backend === "webdav" && (
+                <div className="settings-section">
+                  <div className="settings-card-head">{t("opt_tls_section")}</div>
+                  <div className="settings-row">
+                    <div className="settings-row-left">
+                      <div>
+                        <div className="row-label">{t("opt_tls_label")}</div>
+                        <div className="row-desc">{t("opt_tls_desc")}</div>
+                      </div>
+                    </div>
+                    <label className="toggle-wrap">
+                      <input type="checkbox" className="toggle-input"
+                        checked={!!getBackend("webdav")?.webdav?.insecureTls}
+                        disabled={!supportsInsecureTls()}
+                        onChange={(e) => void toggleInsecureTls(e.target.checked)} />
+                      <span className="toggle-track"><span className="toggle-thumb" /></span>
+                    </label>
+                  </div>
+                  {!supportsInsecureTls() && (
+                    <div className="settings-row" style={{ paddingTop: 0 }}>
+                      <div className="settings-row-left">
+                        <div className="row-desc" style={{ color: "var(--warn-text)" }}>{t("opt_tls_unsupported")}</div>
+                      </div>
+                    </div>
+                  )}
+                  {tlsError && (
+                    <div className="settings-row" style={{ paddingTop: 0 }}>
+                      <div className="settings-row-left">
+                        <div className="row-desc" style={{ color: "var(--danger)" }}>{tlsError}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
             </div>
           )}

@@ -107,10 +107,14 @@ if you enable encryption, the **same passphrase**) to sync together.
    security settings) with your Nutstore email. A free Nutstore account allows 600
    requests every 30 minutes, so with three or more devices raise **Sync interval** to 120
    seconds under Settings → Device; the card says so too.
-4. Press **Test connection** to check the details. Plain `http://` is refused, because
-   WebDAV sends your password with every request and `http://` would send it readable to
-   anyone on the way. The one exception is a server on the same computer (`localhost` or
-   `127.0.0.1`). Konode creates a `konode/` folder for its files.
+4. Press **Test connection** to check the details. A custom WebDAV server can use an
+   `http://` address, which is useful for a NAS or other DAV server on your own LAN. WebDAV
+   sends your password with every request, so `http://` sends it readable to anyone on the
+   path — use it only on a network you trust, and prefer `https://` when the server offers
+   it. Konode shows a warning under the address to remind you. If the server's `https://`
+   uses a self-signed certificate, turn on **Insecure TLS** further down the Storage page
+   (Chromium only; see Troubleshooting). Konode creates a `konode/` folder for its files.
+   Gitea and S3 still require `https://` (except on `localhost`).
 
 <img src="docs/images/settings-storage.png" alt="Settings, Storage: the provider tiles with the Nextcloud / ownCloud panel open, asking for Server host, Username and Password / App token" width="560">
 

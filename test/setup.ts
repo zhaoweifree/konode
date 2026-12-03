@@ -148,6 +148,13 @@ const tabsApi = {
     openTabs.push(t);
     return Promise.resolve(t);
   },
+  sendMessage: (_id, _msg) => Promise.resolve(undefined),
+  remove: (id) => {
+    const i = openTabs.findIndex((t) => t.id === id);
+    if (i < 0) return Promise.reject(new Error("No tab with that id"));
+    openTabs.splice(i, 1);
+    return Promise.resolve();
+  },
   group: (opts = {}) => {
     const ids = Array.isArray(opts.tabIds) ? opts.tabIds : opts.tabIds != null ? [opts.tabIds] : [];
     const tabs = ids.map((id) => openTabs.find((t) => t.id === id));
@@ -163,6 +170,26 @@ const tabsApi = {
     return Promise.resolve(id);
   },
 };
+// CDP transport used by the Insecure TLS bridge. Records the commands sent so a
+// test can prove `Network.setIgnoreCertificateErrors` was issued, not just that
+// the toggle flipped.
+const debuggerTargets = new Set();
+const debuggerCommands = [];
+const debuggerApi = {
+  getTargets: () => Promise.resolve(
+    [...debuggerTargets].map((tabId) => ({ tabId, attached: true, type: "page", id: String(tabId) })),
+  ),
+  attach: ({ tabId }) => { debuggerTargets.add(tabId); return Promise.resolve(); },
+  detach: ({ tabId }) => { debuggerTargets.delete(tabId); return Promise.resolve(); },
+  sendCommand: (_target, method, params) => {
+    debuggerCommands.push({ method, params });
+    return Promise.resolve();
+  },
+  __commands: () => debuggerCommands.slice(),
+  __reset: () => { debuggerTargets.clear(); debuggerCommands.length = 0; },
+};
+function resetDebugger() { debuggerApi.__reset(); }
+
 const tabGroupsApi = {
   get: (id) => (groupStore.has(id)
     ? Promise.resolve({ ...groupStore.get(id) })
@@ -357,6 +384,7 @@ function makeChrome() {
       // browser can show a permission prompt at all (Firefox for Android can't), so the
       // fake has to answer — a test that wants the mobile answer overrides it.
       getPlatformInfo: () => Promise.resolve({ os: "win", arch: "x86-64" }),
+      getURL: (path = "") => `chrome-extension://test-extension-id/${path.replace(/^\//, "")}`,
     },
     // A browser where every permission is already held. That is what the manifest's
     // required permissions look like at runtime, and the optional ones are granted by
@@ -419,6 +447,7 @@ function makeChrome() {
     },
     bookmarks: makeBookmarks(),
     tabs: tabsApi,
+    debugger: debuggerApi,
     tabGroups: tabGroupsApi,
     windows: windowsApi,
     history: histApi,
@@ -477,6 +506,7 @@ beforeEach(() => {
   resetBookmarks();
   resetHistory();
   resetTabs();
+  resetDebugger();
   resetSelfWrites();
   alarmStore = new Map();
 });

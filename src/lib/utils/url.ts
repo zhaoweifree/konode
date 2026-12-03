@@ -69,17 +69,22 @@ export function canonicalUrlKey(url: string): string {
 }
 
 /**
- * A WebDAV backend URL is secure enough to send Basic-auth credentials to only
- * over HTTPS — or over HTTP to a loopback host (localhost / 127.0.0.1 / ::1),
- * where there is no network path to sniff (self-hosted local testing). Any other
- * `http://` is rejected: Basic auth is reversible base64 sent on every request.
+ * A backend URL safe to send credentials to: HTTPS anywhere, or HTTP on a loopback
+ * host (localhost / 127.0.0.1 / ::1), where there is no network path to sniff.
+ *
+ * `allowPlainHttp` opts into HTTP on any host. The WebDAV backend passes it for
+ * self-hosted servers on a LAN, where an http:// address is often the only one
+ * available; it is the caller's job to warn that Basic auth travels in the clear.
+ * Gitea and S3 keep the strict default — their tokens are no less sensitive and
+ * nobody asked to relax them.
  */
-export function isSecureBackendUrl(url: string | undefined | null): boolean {
+export function isSecureBackendUrl(url: string | undefined | null, allowPlainHttp = false): boolean {
   if (!url) return false;
   try {
     const u = new URL(url);
     if (u.protocol === "https:") return true;
     if (u.protocol === "http:") {
+      if (allowPlainHttp) return true;
       const h = u.hostname;
       return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "::1";
     }
@@ -90,10 +95,13 @@ export function isSecureBackendUrl(url: string | undefined | null): boolean {
 }
 
 /**
- * A plain http:// address that `isSecureBackendUrl` refuses: what the WebDAV screens
- * explain instead of asking the browser for a permission it can never grant (#83).
- * Anything else that fails the test (empty, unparseable) has its own message.
+ * A plain http:// address that `isSecureBackendUrl` would refuse under the STRICT
+ * rule: used by the WebDAV screens to warn about an unencrypted password, and by
+ * Gitea/S3 to refuse the address before asking the browser for a permission it
+ * cannot grant (#83). Pass `allowPlainHttp` in permission checks once the backend
+ * permits HTTP; the WebDAV screens deliberately call this STRICT, so an accepted
+ * http:// address still gets a plain-text-password warning.
  */
-export function isRefusedHttpUrl(url: string | undefined | null): boolean {
-  return !!url && /^\s*http:\/\//i.test(url) && !isSecureBackendUrl(url);
+export function isRefusedHttpUrl(url: string | undefined | null, allowPlainHttp = false): boolean {
+  return !!url && /^\s*http:\/\//i.test(url) && !isSecureBackendUrl(url, allowPlainHttp);
 }

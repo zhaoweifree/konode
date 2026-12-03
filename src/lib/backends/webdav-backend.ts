@@ -4,26 +4,10 @@ import { withRetry, HttpError, rateLimitMessage, timedFetch } from "@/lib/utils/
 import { logger } from "@/lib/utils/logger";
 import { isSecureBackendUrl } from "@/lib/utils/url";
 import { utf8ToBase64 } from "@/lib/utils/base64";
+import { insecureFetch } from "@/lib/utils/insecure-tls";
 
-const INSECURE_URL_MSG =
-  "WebDAV over plain http:// is not allowed. Your username and password would be sent unencrypted on every request. Use an https:// URL (http is permitted only for localhost).";
-
-/**
- * Every WebDAV request goes through here, so none of them carries the browser's cookies.
- *
- * Konode authenticates with the Basic header alone, and a cookie can only get in its way.
- * When the user is also signed in to Nextcloud's web interface in the same browser, a
- * request that carries the session cookie is treated as a browser session, and Nextcloud
- * then wants the CSRF token that only its own pages hold. It refuses with a 401, and the
- * 401 still offers Basic, so the user is told to check a password that is correct (#90:
- * the same account worked in one browser and failed in another).
- *
- * One function on purpose, like authHeader: eleven call sites setting the option by hand
- * is how one of them would have been missed.
- */
-function davFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  return timedFetch(url, { ...init, credentials: "omit" });
-}
+const INVALID_URL_MSG =
+  "WebDAV needs an http:// or https:// URL. A plain http:// address is allowed for self-hosted servers, but it sends your username and password unencrypted on every request — use https:// when you can.";
 
 /** The last path segment of a PROPFIND href, decoded when it can be. */
 function hrefBasename(href: string): string {
@@ -124,6 +108,18 @@ export class WebDAVBackend implements IBackend {
   }
 
   /**
+   * Every WebDAV request goes through here, so none of them carries the browser's
+   * cookies (a Nextcloud session cookie makes the server ask for a CSRF token the
+   * extension does not have, #90), and all of them honour the self-signed-certificate
+   * option by going through the CDP bridge. One accessor on purpose: a dozen call
+   * sites setting those options by hand is how one of them gets missed.
+   */
+  private davFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    if (this.w.insecureTls) return insecureFetch(url, init);
+    return timedFetch(url, { ...init, credentials: "omit" });
+  }
+
+  /**
    * What to say about a 401. "Check username/password" is the obvious reading and it is
    * wrong on a whole class of server: a 401 means "not authenticated", and
    * `WWW-Authenticate` says WHICH scheme the server is willing to accept. A server that
@@ -163,8 +159,9 @@ export class WebDAVBackend implements IBackend {
   }
 
   async connect(): Promise<void> {
-    // Refuse to send Basic-auth credentials over plaintext http:// (loopback aside).
-    if (!isSecureBackendUrl(this.w.url)) throw new Error(INSECURE_URL_MSG);
+    // Only http(s) is usable. A LAN server's http:// address is accepted: the
+    // setup/settings screens warn that Basic auth is readable in transit.
+    if (!isSecureBackendUrl(this.w.url, true)) throw new Error(INVALID_URL_MSG);
     await this.ensureFolder();
     // Log the host only (not the full URL/path) — the audit log is device-local
     // but shouldn't persist more backend detail than needed (PR-L2).
@@ -176,7 +173,7 @@ export class WebDAVBackend implements IBackend {
   private async ensureFolder(): Promise<void> {
     // MKCOL creates the folder if it doesn't exist
     // 405 = already exists, which is fine
-    const res = await davFetch(this.baseUrl, {
+    const res = await this.davFetch(this.baseUrl, {
       method: "MKCOL",
       headers: this.headers(),
     });
@@ -213,7 +210,7 @@ export class WebDAVBackend implements IBackend {
     // Don't guess from the status code, though: WebDAV servers answer MKCOL with a wide
     // spread of codes, and a 403 can mean "you may not create it" on a collection that
     // already exists. Ask.
-    const check = await davFetch(this.baseUrl + "/", {
+    const check = await this.davFetch(this.baseUrl + "/", {
       method: "PROPFIND",
       headers: { ...this.headers(), Depth: "0" },
       cache: "no-store",
@@ -231,7 +228,7 @@ export class WebDAVBackend implements IBackend {
   async upload(packet: SyncPacket): Promise<void> {
     await withRetry(async () => {
       const name = `konode_${packet.data_type}_${packet.device_id}.json`;
-      const res = await davFetch(`${this.baseUrl}/${name}`, {
+      const res = await this.davFetch(`${this.baseUrl}/${name}`, {
         method: "PUT",
         headers: this.headers(),
         body: JSON.stringify(packet, null, 2),
@@ -259,7 +256,7 @@ export class WebDAVBackend implements IBackend {
   async downloadChanged(data_type: DataType, excludeDeviceId: string, known: Record<string, string>): Promise<PeerPull> {
     return withRetry(async () => {
       // PROPFIND to list files in folder
-      const res = await davFetch(this.baseUrl + "/", {
+      const res = await this.davFetch(this.baseUrl + "/", {
         method: "PROPFIND",
         headers: { ...this.headers(), Depth: "1" },
         body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:getetag/></d:prop></d:propfind>`,
@@ -289,7 +286,7 @@ export class WebDAVBackend implements IBackend {
           continue;
         }
         const fullUrl = f.href.startsWith("http") ? f.href : new URL(f.href, this.w.url).href;
-        const r = await davFetch(fullUrl, {
+        const r = await this.davFetch(fullUrl, {
           headers: { Authorization: this.authHeader() },
           cache: "no-store", // avoid a stale peer file from the browser HTTP cache
         });
@@ -322,14 +319,14 @@ export class WebDAVBackend implements IBackend {
 
   async putFile(name: string, content: string): Promise<void> {
     await withRetry(async () => {
-      const res = await davFetch(`${this.baseUrl}/${name}`, { method: "PUT", headers: this.headers(), body: content });
+      const res = await this.davFetch(`${this.baseUrl}/${name}`, { method: "PUT", headers: this.headers(), body: content });
       if (!res.ok) throw new HttpError(res.status, `WebDAV PUT failed: ${res.status}`);
     });
   }
 
   async getFile(name: string): Promise<string | null> {
     return withRetry(async () => {
-      const res = await davFetch(`${this.baseUrl}/${name}`, { headers: this.headers(), cache: "no-store" });
+      const res = await this.davFetch(`${this.baseUrl}/${name}`, { headers: this.headers(), cache: "no-store" });
       if (res.status === 404) return null;
       if (!res.ok) throw new HttpError(res.status, `WebDAV GET failed: ${res.status}`);
       return res.text();
@@ -338,7 +335,7 @@ export class WebDAVBackend implements IBackend {
 
   async listFiles(prefix: string): Promise<string[]> {
     return withRetry(async () => {
-      const res = await davFetch(this.baseUrl + "/", {
+      const res = await this.davFetch(this.baseUrl + "/", {
         method: "PROPFIND",
         headers: { ...this.headers(), Depth: "1" },
         body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/></d:prop></d:propfind>`,
@@ -355,7 +352,7 @@ export class WebDAVBackend implements IBackend {
 
   async listFilesWithTimes(prefix: string): Promise<ListedFile[]> {
     return withRetry(async () => {
-      const res = await davFetch(this.baseUrl + "/", {
+      const res = await this.davFetch(this.baseUrl + "/", {
         method: "PROPFIND",
         headers: { ...this.headers(), Depth: "1" },
         body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:getlastmodified/></d:prop></d:propfind>`,
@@ -369,7 +366,7 @@ export class WebDAVBackend implements IBackend {
 
   async deleteFile(name: string): Promise<void> {
     await withRetry(async () => {
-      const res = await davFetch(`${this.baseUrl}/${name}`, { method: "DELETE", headers: this.headers() });
+      const res = await this.davFetch(`${this.baseUrl}/${name}`, { method: "DELETE", headers: this.headers() });
       if (!res.ok && res.status !== 404) throw new HttpError(res.status, `WebDAV DELETE failed: ${res.status}`);
     });
   }
@@ -377,8 +374,8 @@ export class WebDAVBackend implements IBackend {
 
   async testConnection(): Promise<{ ok: boolean; message: string }> {
     try {
-      if (!isSecureBackendUrl(this.w.url)) return { ok: false, message: INSECURE_URL_MSG };
-      const res = await davFetch(this.w.url, {
+      if (!isSecureBackendUrl(this.w.url, true)) return { ok: false, message: INVALID_URL_MSG };
+      const res = await this.davFetch(this.w.url, {
         method: "PROPFIND",
         headers: { ...this.headers(), Depth: "0" },
         body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:displayname/></d:prop></d:propfind>`,

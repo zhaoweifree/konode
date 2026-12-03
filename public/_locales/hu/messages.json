@@ -690,7 +690,7 @@
     "message": "Jelszó / app-token"
   },
   "opt_webdav_http_warn": {
-    "message": "A Konode nem kapcsolódik $SCHEME$ címhez, mert a jelszavad titkosítatlanul utazna.",
+    "message": "$SCHEME$ használatakor a WebDAV-jelszavad titkosítatlanul kerül elküldésre. Csak megbízható hálózaton használd.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -699,7 +699,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Használj $SCHEME$ címet.",
+    "message": "Ha lehetséges, részesítsd előnyben a $SCHEME$-t.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -741,7 +741,7 @@
     "message": "A WebDAV-szerver eléréséhez szükséges engedély nem lett megadva."
   },
   "webdav_err_http": {
-    "message": "A Konode nem kapcsolódik WebDAV-szerverhez http:// címen, mert a felhasználóneved és a jelszavad minden kéréssel titkosítatlanul utazna. Használj https:// címet. A http:// csak ezen a gépen futó szerverhez (localhost) működik."
+    "message": "A http:// kapcsolatnál a WebDAV-felhasználónév és -jelszó titkosítatlanul halad. Csak megbízható hálózaton (például saját LAN-on) használd; ha elérhető, a https:// biztonságosabb."
   },
   "opt_err_pass_too_short": {
     "message": "Használj legalább $MIN$ karaktert. A szinkronizált adatok offline is támadhatók, ezért a rövid jelmondat kitalálható. A hosszabb jobb, vagy generálj kulcsot.",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "Lap küldése"
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }

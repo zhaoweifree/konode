@@ -232,6 +232,15 @@ describe("the Dropbox card (1.7.0)", () => {
     expect(manifest.optional_host_permissions).toContain("https://*/*");
     expect(manifest.host_permissions.join(" ")).not.toMatch(/dropbox/);
   });
+
+  it("can ask for a LAN http:// WebDAV host at runtime", async () => {
+    // Optional, not granted at install: a self-hosted DAV server on the LAN has no
+    // certificate, but the extension still needs a host permission before fetch works.
+    const { readFileSync } = await import("node:fs");
+    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
+    expect(manifest.optional_host_permissions).toContain("http://*/*");
+    expect(manifest.host_permissions.join(" ")).not.toContain("http://");
+  });
 });
 
 describe("the S3-compatible card (#52)", () => {

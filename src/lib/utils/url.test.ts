@@ -51,6 +51,16 @@ describe("isSecureBackendUrl", () => {
     expect(isSecureBackendUrl("http://cloud.example.com/dav")).toBe(false);
     expect(isSecureBackendUrl("http://192.168.1.10/dav")).toBe(false);
   });
+  it("allows http on any host when the caller opts in (self-hosted WebDAV on a LAN)", () => {
+    expect(isSecureBackendUrl("http://cloud.example.com/dav", true)).toBe(true);
+    expect(isSecureBackendUrl("http://192.168.1.10:8080/dav", true)).toBe(true);
+    expect(isSecureBackendUrl("https://cloud.example.com/dav", true)).toBe(true);
+  });
+  it("still rejects non-web schemes and malformed input with the opt-in", () => {
+    expect(isSecureBackendUrl("ftp://192.168.1.10/dav", true)).toBe(false);
+    expect(isSecureBackendUrl("", true)).toBe(false);
+    expect(isSecureBackendUrl(undefined, true)).toBe(false);
+  });
   it("rejects empty / malformed input", () => {
     expect(isSecureBackendUrl("")).toBe(false);
     expect(isSecureBackendUrl(undefined)).toBe(false);
@@ -70,5 +80,9 @@ describe("isRefusedHttpUrl", () => {
     expect(isRefusedHttpUrl("not a web address")).toBe(false);
     expect(isRefusedHttpUrl("")).toBe(false);
     expect(isRefusedHttpUrl(undefined)).toBe(false);
+  });
+  it("stops flagging an address once its backend allows plain http", () => {
+    expect(isRefusedHttpUrl("http://192.168.1.10:5244/dav/", true)).toBe(false);
+    expect(isRefusedHttpUrl("http://127.0.0.2/dav", true)).toBe(false);
   });
 });

@@ -28,7 +28,7 @@ import {
 import {
   Bookmark,
   Clock, Puzzle, Globe, CheckCircle2, ArrowRight,
-  Loader2, XCircle, Eye, EyeOff, Lock, Key, RefreshCw, Check,
+  Loader2, XCircle, Eye, EyeOff, Lock, Key, RefreshCw, Check, AlertTriangle,
 } from "lucide-react";
 
 import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from "@/lib/crypto/encryption";
@@ -178,7 +178,9 @@ export default function OnboardingApp() {
   // Derived from the selected provider card.
   const backend: BackendType | null = provider ? providerById(provider).backend : null;
   const effectiveWebdavUrl = provider === "nextcloud" ? nextcloudUrl(ncHost, webdavUser) : webdavUrl;
-  const webdavUrlRefused = isRefusedHttpUrl(effectiveWebdavUrl);
+  // A non-loopback http:// address now works for WebDAV; this only drives a warning
+  // about the password being sent in the clear. Gitea/S3 still refuse theirs below.
+  const webdavHttpWarning = isRefusedHttpUrl(effectiveWebdavUrl);
   const giteaBase = forgeBaseUrl(giteaUrl);
   const giteaUrlRefused = isRefusedHttpUrl(giteaUrl);
   // What the S3 fields add up to, as Settings would save them.
@@ -408,7 +410,6 @@ export default function OnboardingApp() {
     if (provider === "gitea") return !!giteaBase && isSecureBackendUrl(giteaBase) && !!giteaToken.trim() && !!giteaRepo.trim();
     if (provider === "s3") return !s3SettingsProblem(s3Settings);
     if (provider === "nextcloud") return !!(ncHost && webdavUser && webdavPass);
-    if (webdavUrlRefused) return false;
     return !!(effectiveWebdavUrl && webdavUser && webdavPass);
   };
 
@@ -442,15 +443,8 @@ export default function OnboardingApp() {
 
     const origins: string[] = [];
     if (backend === "webdav") {
-      // Refused before the prompt, as in Settings (#83): the manifest grants http only on
-      // localhost, so asking could only fail, and the failure read as a server account
-      // problem. Synchronous, so the gesture survives for the real request below. The
-      // storage step already holds Continue on such an address; this is for a draft
-      // restored past it.
-      if (webdavUrlRefused) {
-        setSetupError(t("webdav_err_http"));
-        return;
-      }
+      // Both http(s) are askable now: the manifest declares http://*/* as an optional
+      // host permission. Synchronous, so the gesture survives for the real request.
       try {
         origins.push(new URL(effectiveWebdavUrl).origin + "/*");
       } catch {
@@ -893,10 +887,10 @@ export default function OnboardingApp() {
                     <div style={S.authPanel} onClick={(e) => e.stopPropagation()}>
                       <input style={S.input} placeholder="https://host/remote.php/dav/files/user/"
                         value={webdavUrl} onChange={(e) => setWebdavUrl(e.target.value)} />
-                      {/* Said here, where the address is typed, and not two steps on at
-                          Finish, which is where the refusal first surfaced (#83). */}
-                      {webdavUrlRefused && (
-                        <div style={S.errorRow} role="alert"><XCircle size={12} style={{ flexShrink: 0 }} /> {t("webdav_err_http")}</div>
+                      {/* Said here, where the address is typed: http works, but the
+                          password travels in the clear. Not an error, no longer blocked. */}
+                      {webdavHttpWarning && (
+                        <div style={hintStyle} role="status"><AlertTriangle size={12} style={{ flexShrink: 0 }} /> {t("webdav_err_http")}</div>
                       )}
                       {webdavCreds()}
                     </div>

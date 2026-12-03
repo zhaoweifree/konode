@@ -128,13 +128,16 @@ Storage**. All your devices use the same one.
 | **Fastmail** | Your Fastmail address and an app password with Files (WebDAV) access. | Fastmail users. |
 | **Nutstore / 坚果云** | Your Nutstore email and a third-party app password. | Mainland China, where Google Drive cannot be reached. |
 | **S3-compatible** *(next version)* | The server's endpoint (empty for Amazon S3), a bucket you created, and an access key that may list, read, write and delete objects in it. | Amazon S3, or your own MinIO or RustFS, Cloudflare R2, Backblaze B2, Wasabi and the like. Path-style addressing, which self-hosted servers need, is on by default for a custom endpoint. |
-| **WebDAV (other)** | The full `https://` address of the server, a username and a password. | Synology, kDrive or any other WebDAV server. |
+| **WebDAV (other)** | The full `http(s)://` address of the server, a username and a password. | Synology, kDrive or any other WebDAV server, including one on your LAN over plain `http://`. |
 
-**Test connection** checks the details before you save. Konode connects to a WebDAV server
-only over `https://`, or over `http://` to a server on the same computer, because WebDAV sends
-your password with every request. The same goes for a Gitea or Forgejo server, which gets
-your access token with every request, and for an S3 server, which gets your synced data and
-your signed requests. On S3, Test connection lists the bucket and writes, reads back and
+**Test connection** checks the details before you save. A WebDAV server may use `https://`
+or `http://`: the latter works for a self-hosted server on a trusted network, but WebDAV
+sends your password with every request, so `http://` exposes it in transit and Konode warns
+about it. Gitea or Forgejo still requires `https://` (except on the same computer), because
+it gets your access token with every request; so does S3, which gets your synced data and
+your signed requests. A self-signed WebDAV certificate can be accepted with the
+**Insecure TLS** switch under Settings → Storage (Chromium only, via a debugger-attached
+bridge tab). On S3, Test connection lists the bucket and writes, reads back and
 deletes a small file, so it tells a wrong secret, a missing bucket, the wrong region and a
 bot check or login page in front of the server apart.
 

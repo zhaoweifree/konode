@@ -690,7 +690,7 @@
     "message": "Пароль / токен приложения"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode не подключается по $SCHEME$, потому что пароль был бы отправлен без шифрования.",
+    "message": "При использовании $SCHEME$ пароль WebDAV передаётся в открытом виде. Используйте только в доверенной сети.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -699,7 +699,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Используйте $SCHEME$.",
+    "message": "По возможности используйте $SCHEME$.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -741,7 +741,7 @@
     "message": "Разрешение на доступ к серверу WebDAV не предоставлено."
   },
   "webdav_err_http": {
-    "message": "Konode не подключается к серверу WebDAV по http://, потому что имя пользователя и пароль передавались бы без шифрования при каждом запросе. Используйте адрес https://. http:// работает только для сервера на этом компьютере (localhost)."
+    "message": "При использовании http:// имя пользователя и пароль WebDAV передаются в открытом виде. Используйте только в доверенной сети, например в своей локальной; если возможно, используйте https://."
   },
   "opt_err_pass_too_short": {
     "message": "Используйте не менее $MIN$ символов. Синхронизированные данные можно атаковать офлайн, поэтому короткую парольную фразу можно подобрать. Чем длиннее, тем лучше, или сгенерируйте ключ.",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "Отправить эту вкладку"
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }

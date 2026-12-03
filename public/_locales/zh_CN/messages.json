@@ -681,7 +681,7 @@
     "message": "密码/密钥"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode 不会通过 $SCHEME$ 连接，因为您的密码将以未加密的方式发送。",
+    "message": "通过 $SCHEME$ 连接时，WebDAV 密码将以明文发送。请仅在可信网络中使用。",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -690,7 +690,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "使用 $SCHEME$。",
+    "message": "如条件允许，请优先使用 $SCHEME$。",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -732,7 +732,7 @@
     "message": "未获得访问 WebDAV 服务器的权限。"
   },
   "webdav_err_http": {
-    "message": "Konode 不会通过 http:// 连接 WebDAV 服务器，因为每次请求都会以未加密的方式发送您的用户名和密码。请使用 https:// 地址。http:// 仅适用于本机上的服务器（localhost）。"
+    "message": "通过 http:// 连接时，WebDAV 用户名和密码将以明文发送。请仅在可信网络（例如自己的局域网）中使用；如条件允许，请优先使用 https://。"
   },
   "opt_err_pass_too_short": {
     "message": "使用至少 $MIN$ 个字符。同步的数据可能离线被攻击，因此短的密码短语容易被猜到。越长越好，或者生成密钥。",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "发送此标签页"
+  },
+  "opt_tls_section": {
+    "message": "不安全的 TLS（忽略证书错误）"
+  },
+  "opt_tls_label": {
+    "message": "忽略证书错误（允许自签名）"
+  },
+  "opt_tls_desc": {
+    "message": "让 WebDAV 接受自签名或不受信任的证书。仅 Chromium 支持：需要调试器权限，浏览器会显示“已连接调试器”提示。请仅在可信网络中使用。"
+  },
+  "opt_tls_unsupported": {
+    "message": "此浏览器不支持忽略证书错误。请在可信局域网使用 http://，或安装服务器证书。"
   }
 }

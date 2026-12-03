@@ -1,10 +1,12 @@
 node_modules/
 dist/
 dist-firefox/
+web-ext-artifacts/
 *.local
 .env
 .DS_Store
 *.zip
+.workbuddy/
 
 # Internal working docs. Kept locally, not published to the public repo.
 BRAND.md

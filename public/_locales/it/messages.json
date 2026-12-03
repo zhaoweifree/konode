@@ -690,7 +690,7 @@
     "message": "Password / token dell'app"
   },
   "opt_webdav_http_warn": {
-    "message": "Konode non si connette tramite $SCHEME$, perché la tua password verrebbe inviata senza crittografia.",
+    "message": "Con $SCHEME$, la password WebDAV viene inviata in chiaro. Usalo solo su una rete attendibile.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -699,7 +699,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Usa $SCHEME$.",
+    "message": "Preferisci $SCHEME$ quando possibile.",
     "placeholders": {
       "scheme": {
         "content": "$1",
@@ -741,7 +741,7 @@
     "message": "L'autorizzazione ad accedere al server WebDAV non è stata concessa."
   },
   "webdav_err_http": {
-    "message": "Konode non si connette a un server WebDAV tramite http://, perché il tuo nome utente e la tua password verrebbero inviati senza crittografia a ogni richiesta. Usa un indirizzo https://. http:// funziona solo con un server su questo computer (localhost)."
+    "message": "Con http://, nome utente e password WebDAV vengono inviati in chiaro. Usalo solo su una rete attendibile, come la tua LAN; https:// è più sicuro quando disponibile."
   },
   "opt_err_pass_too_short": {
     "message": "Usa almeno $MIN$ caratteri. I dati sincronizzati possono essere attaccati offline, quindi una passphrase corta si può indovinare. Più è lunga, meglio è; oppure genera una chiave.",
@@ -1810,5 +1810,17 @@
   },
   "popup_send_label": {
     "message": "Invia questa scheda"
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }

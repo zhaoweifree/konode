@@ -813,7 +813,7 @@
     "description": "Most WebDAV servers want an app-specific token here rather than the account password, which is why both words appear."
   },
   "opt_webdav_http_warn": {
-    "message": "Konode does not connect over $SCHEME$, because your password would be sent unencrypted.",
+    "message": "Over $SCHEME$, your WebDAV password is sent unencrypted. Use it only on a network you trust.",
     "description": "Warning under a WebDAV card whose address would send credentials in the clear. $SCHEME$ is rendered as code and is never translated. Split around the placeholder with tParts, so word order stays yours.",
     "placeholders": {
       "scheme": {
@@ -823,7 +823,7 @@
     }
   },
   "opt_webdav_http_use": {
-    "message": "Use $SCHEME$.",
+    "message": "Prefer $SCHEME$ when available.",
     "description": "Follows opt_webdav_http_warn. $SCHEME$ is rendered as code and is never translated.",
     "placeholders": {
       "scheme": {
@@ -869,8 +869,8 @@
     "message": "Permission to access the WebDAV server was not granted."
   },
   "webdav_err_http": {
-    "message": "Konode does not connect to a WebDAV server over http://, because your username and password would be sent unencrypted with every request. Use an https:// address. http:// works only for a server on this computer (localhost).",
-    "description": "Shown on Save and Test connection in Settings, and under the address in the setup wizard, when the WebDAV address is http:// on any host other than this computer. Keep http://, https:// and localhost exactly as they are."
+    "message": "Over http://, your WebDAV username and password are sent unencrypted. Use it only on a network you trust, such as your own LAN; https:// is safer when available.",
+    "description": "Warning under a non-loopback http:// WebDAV address in Settings and the setup wizard. The address is accepted — keep http:// and https:// exactly as they are."
   },
   "opt_err_pass_too_short": {
     "message": "Use at least $MIN$ characters. Synced data can be attacked offline, so a short passphrase is guessable. Longer is better, or generate a key.",
@@ -2064,5 +2064,17 @@
   "popup_send_label": {
     "message": "Send this tab",
     "description": "Heading of the popup's Send to device menu, opened from the paper-plane icon beside the pause and settings icons (#92). The page's title is shown under it, then one item per device. Sentence case."
+  },
+  "opt_tls_section": {
+    "message": "Insecure TLS"
+  },
+  "opt_tls_label": {
+    "message": "Ignore certificate errors"
+  },
+  "opt_tls_desc": {
+    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+  },
+  "opt_tls_unsupported": {
+    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
   }
 }
