@@ -1812,15 +1812,18 @@
     "message": "Lap küldése"
   },
   "opt_tls_section": {
-    "message": "Insecure TLS"
+    "message": "Nem biztonságos TLS"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "Önaláírt tanúsítványok engedélyezése"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "A böngészők nem engedik a bővítményeknek kikapcsolni az HTTPS-tanúsítvány-ellenőrzést. Bekapcsoláskor a Konode lapon nyitja meg a szervert, hogy egyszer elfogadhasa a tanúsítványfigyelmeztetést, majd rendes HTTPS-en szinkronizál. Csak megbízható szerverhez használja."
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "Egyik böngésző sem engedi a tanúsítványhibák automatikus figyelmen kívül hagyását bővítményből. Telepítse a szerver gyökértanúsítványát, használjon megbízható tanúsítványt, vagy http:// címet megbízható LAN-on."
+  },
+  "opt_tls_open": {
+    "message": "Szerver megnyitása"
   }
 }

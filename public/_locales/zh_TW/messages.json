@@ -1812,15 +1812,18 @@
     "message": "傳送此分頁"
   },
   "opt_tls_section": {
-    "message": "不安全的 TLS（忽略憑證錯誤）"
+    "message": "不安全的 TLS"
   },
   "opt_tls_label": {
-    "message": "忽略憑證錯誤（允許自我簽署）"
+    "message": "允許自簽章憑證"
   },
   "opt_tls_desc": {
-    "message": "讓 WebDAV 接受自我簽署或不受信任的憑證。僅 Chromium 支援：需要偵錯工具權限，瀏覽器會顯示「已連結偵錯工具」提示。請僅在可信網路中使用。"
+    "message": "瀏覽器不允許擴充功能自動關閉 HTTPS 憑證檢查。開啟後，Konode 會在新分頁開啟伺服器，請在瀏覽器的憑證警告中選擇「進階 → 繼續」，之後即可正常同步。僅對可信伺服器使用。"
   },
   "opt_tls_unsupported": {
-    "message": "此瀏覽器不支援忽略憑證錯誤。請在可信區域網路使用 http://，或安裝伺服器憑證。"
+    "message": "任何瀏覽器都不支援擴充功能自動略過憑證檢查。建議安裝伺服器根憑證、使用可信憑證，或在可信區域網路內使用 http://。"
+  },
+  "opt_tls_open": {
+    "message": "開啟伺服器"
   }
 }

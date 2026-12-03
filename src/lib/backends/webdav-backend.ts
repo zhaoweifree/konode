@@ -4,7 +4,7 @@ import { withRetry, HttpError, rateLimitMessage, timedFetch } from "@/lib/utils/
 import { logger } from "@/lib/utils/logger";
 import { isSecureBackendUrl } from "@/lib/utils/url";
 import { utf8ToBase64 } from "@/lib/utils/base64";
-import { insecureFetch } from "@/lib/utils/insecure-tls";
+import { webdavFetchError } from "@/lib/utils/insecure-tls";
 
 const INVALID_URL_MSG =
   "WebDAV needs an http:// or https:// URL. A plain http:// address is allowed for self-hosted servers, but it sends your username and password unencrypted on every request — use https:// when you can.";
@@ -110,13 +110,17 @@ export class WebDAVBackend implements IBackend {
   /**
    * Every WebDAV request goes through here, so none of them carries the browser's
    * cookies (a Nextcloud session cookie makes the server ask for a CSRF token the
-   * extension does not have, #90), and all of them honour the self-signed-certificate
-   * option by going through the CDP bridge. One accessor on purpose: a dozen call
-   * sites setting those options by hand is how one of them gets missed.
+   * extension does not have, #90). A browser extension cannot bypass certificate
+   * checks itself; `insecureTls` only changes the advice when the browser refuses
+   * the connection. One accessor on purpose: a dozen call sites setting those
+   * options by hand is how one of them gets missed.
    */
-  private davFetch(url: string, init: RequestInit = {}): Promise<Response> {
-    if (this.w.insecureTls) return insecureFetch(url, init);
-    return timedFetch(url, { ...init, credentials: "omit" });
+  private async davFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    try {
+      return await timedFetch(url, { ...init, credentials: "omit" });
+    } catch (err) {
+      throw webdavFetchError(err, url, !!this.w.insecureTls);
+    }
   }
 
   /**

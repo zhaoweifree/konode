@@ -179,15 +179,15 @@ for a home server, a reverse proxy with a certificate (for example from Let's En
 it. Gitea and S3 still refuse `http://` except on `localhost` or `127.0.0.1`.
 
 **The WebDAV server uses a self-signed certificate — `NET::ERR_CERT_AUTHORITY_INVALID`.**
-Turn on Settings → Storage → **Insecure TLS / Ignore certificate errors**. Chromium cannot
-be told to accept a certificate through `fetch()` alone, so Konode opens a small bridge
-tab, attaches the browser debugger to that tab, and sends WebDAV requests through it with
-`Network.setIgnoreCertificateErrors`. The browser shows a "Debugger attached" infobar
-while the option is on; the `debugger` permission is granted at install and is also
-displayed by the browser. The option is Chromium-only — Firefox has no debugger API, so
-use plain `http://` on a trusted LAN or install the certificate in the OS trust store
-instead. This disables certificate checking for these requests: only use it against a
-server you trust.
+Turn on Settings → Storage → **Allow self-signed certificates**. Browsers do not let an
+extension switch off certificate checks, so Konode opens the server in a normal tab:
+choose **Advanced → Proceed** there, then press **Test connection** or **Sync now** again.
+The browser stores that exception for the host, and Konode can then use ordinary HTTPS.
+If the warning appears again, click **Open server** in the same settings section. The
+safer long-term fix is to install the server's root certificate (or a certificate from a
+trusted CA) in the OS trust store; plain `http://` on a trusted LAN is the other option.
+This works in Firefox as well as Chromium — no debugger permission or "Debugger attached"
+infobar is involved.
 
 **The same username and password work in one browser but fail in another (Nextcloud).**
 Konode says the username or password is wrong, yet the same account syncs from another

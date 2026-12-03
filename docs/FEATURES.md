@@ -136,8 +136,9 @@ sends your password with every request, so `http://` exposes it in transit and K
 about it. Gitea or Forgejo still requires `https://` (except on the same computer), because
 it gets your access token with every request; so does S3, which gets your synced data and
 your signed requests. A self-signed WebDAV certificate can be accepted with the
-**Insecure TLS** switch under Settings → Storage (Chromium only, via a debugger-attached
-bridge tab). On S3, Test connection lists the bucket and writes, reads back and
+**Allow self-signed certificates** switch under Settings → Storage: Konode opens the
+server in a tab, you accept the browser's certificate warning once, and syncing then
+uses normal HTTPS. On S3, Test connection lists the bucket and writes, reads back and
 deletes a small file, so it tells a wrong secret, a missing bucket, the wrong region and a
 bot check or login page in front of the server apart.
 

@@ -377,7 +377,7 @@ export interface BackendConfig {
     username: string;
     password: string;
     path?: string; // subfolder, default "konode"
-    /** Self-signed / untrusted certificates: route requests through the CDP bridge. */
+    /** Self-signed / untrusted certificates accepted via the browser's own warning. */
     insecureTls?: boolean;
   };
   // GitHub

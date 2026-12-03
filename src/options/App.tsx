@@ -106,7 +106,7 @@ import { KEYS, normalizeRemoteExtensions, sendContextMenuOn, setRateAnswered, ty
 import { menusApi } from "@/lib/sent-tabs-browser";
 import { auditLogText } from "@/lib/utils/audit-text";
 import { isRefusedHttpUrl, isSafeContentUrl, isSecureBackendUrl } from "@/lib/utils/url";
-import { disableInsecureTls, enableInsecureTls, supportsInsecureTls } from "@/lib/utils/insecure-tls";
+import { openInsecureTlsTrustPage } from "@/lib/utils/insecure-tls";
 import { forgeBaseUrl } from "@/lib/backends/gitea-backend";
 import { inferS3Region, s3PathStyle, s3Prefix, s3Target, s3SettingsProblem } from "@/lib/backends/s3-backend";
 import { defaultOtherRootId } from "@/lib/utils/bookmark-roots";
@@ -1049,20 +1049,24 @@ export default function OptionsApp() {
           ? t("opt_err_perms_bad_url")
           : t("opt_err_perms_denied");
 
-  // Self-signed WebDAV: the debugger permission is granted at install, but attaching
-  // CDP to the bridge tab has to happen from this click so the browser can show its
-  // consent prompt. Only the WebDAV config row carries the flag — other backends keep
-  // normal certificate checking.
-  const toggleInsecureTls = async (on: boolean) => {
+  // Self-signed WebDAV: browsers do not let an extension switch off certificate
+  // checks. Turning this on remembers the choice and opens the server in a normal
+  // tab, where the browser can show its own "Advanced → Proceed" warning. The
+  // flag stays on the WebDAV config only; other backends keep normal checking.
+  const openWebdavTrustPage = async () => {
     setTlsError(null);
     try {
-      if (on) await enableInsecureTls();
-      else await disableInsecureTls();
-      const c = getBackend("webdav")?.webdav;
-      if (c) updateBackend("webdav", { webdav: { ...c, insecureTls: on } });
+      await openInsecureTlsTrustPage(getBackend("webdav")?.webdav?.url);
     } catch (e) {
       setTlsError(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const toggleInsecureTls = async (on: boolean) => {
+    const c = getBackend("webdav")?.webdav;
+    if (c) updateBackend("webdav", { webdav: { ...c, insecureTls: on } });
+    if (on) await openWebdavTrustPage();
+    else setTlsError(null);
   };
 
   // Gitea / Forgejo: the instance is a host of the user's own, like a WebDAV server, so the
@@ -2288,18 +2292,20 @@ export default function OptionsApp() {
                     <label className="toggle-wrap">
                       <input type="checkbox" className="toggle-input"
                         checked={!!getBackend("webdav")?.webdav?.insecureTls}
-                        disabled={!supportsInsecureTls()}
                         onChange={(e) => void toggleInsecureTls(e.target.checked)} />
                       <span className="toggle-track"><span className="toggle-thumb" /></span>
                     </label>
                   </div>
-                  {!supportsInsecureTls() && (
-                    <div className="settings-row" style={{ paddingTop: 0 }}>
-                      <div className="settings-row-left">
-                        <div className="row-desc" style={{ color: "var(--warn-text)" }}>{t("opt_tls_unsupported")}</div>
-                      </div>
+                  <div className="settings-row" style={{ paddingTop: 0 }}>
+                    <div className="settings-row-left">
+                      <div className="row-desc" style={{ color: "var(--warn-text)" }}>{t("opt_tls_unsupported")}</div>
                     </div>
-                  )}
+                    {!!getBackend("webdav")?.webdav?.insecureTls && (
+                      <button className="btn-secondary" style={{ flexShrink: 0 }}
+                        disabled={!getBackend("webdav")?.webdav?.url}
+                        onClick={() => void openWebdavTrustPage()}>{t("opt_tls_open")}</button>
+                    )}
+                  </div>
                   {tlsError && (
                     <div className="settings-row" style={{ paddingTop: 0 }}>
                       <div className="settings-row-left">

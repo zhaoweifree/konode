@@ -2069,12 +2069,15 @@
     "message": "Insecure TLS"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "Allow self-signed certificates"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "Browsers do not let extensions switch off HTTPS certificate checks. When this is on, Konode opens the server in a tab so you can accept its certificate warning once, then syncs over normal HTTPS. Only use this for a server you trust."
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "Automatic certificate bypass is not available in any browser. Install the server's root certificate, use a trusted certificate, or use http:// on a trusted LAN."
+  },
+  "opt_tls_open": {
+    "message": "Open server"
   }
 }

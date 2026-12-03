@@ -69,10 +69,6 @@ const manifest = JSON.parse(readFileSync(srcPath, "utf8"));
 // Chrome-only: drop the pinned key (Firefox uses the gecko id).
 delete manifest.key;
 
-// Firefox has no `debugger` API: the Insecure TLS option is Chromium-only, so
-// declaring a permission Firefox cannot use would fail web-ext lint.
-manifest.permissions = manifest.permissions.filter((p) => p !== "debugger");
-
 // Event-page background (module), not a service worker.
 manifest.background = {
   scripts: ["background.js"],

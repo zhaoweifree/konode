@@ -1,115 +1,95 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { browser } from "@/lib/utils/ext";
-import { disableInsecureTls, enableInsecureTls, insecureFetch, supportsInsecureTls } from "@/lib/utils/insecure-tls";
+import { openInsecureTlsTrustPage, webdavFetchError } from "@/lib/utils/insecure-tls";
 import { WebDAVBackend } from "@/lib/backends/webdav-backend";
 import type { BackendConfig } from "@/lib/types";
 
-const debug = (globalThis as unknown as { chrome: { debugger: {
-  __commands: () => Array<{ method: string; params?: unknown }>;
-  __reset: () => void;
-} } }).chrome.debugger;
-
 afterEach(() => {
   vi.restoreAllMocks();
-  debug.__reset();
+  vi.unstubAllGlobals();
 });
 
-/** The bridge page answers a ping and, when asked, one canned fetch. */
-function answerBridge(result?: Record<string, unknown>) {
-  vi.spyOn(browser.tabs, "sendMessage").mockImplementation(((_id: number, msg: { type?: string }) => {
-    if (msg?.type === "KONODE_TLS_PING") return Promise.resolve({ ok: true });
-    if (msg?.type === "KONODE_TLS_FETCH") return Promise.resolve(result ?? { ok: true, status: 207, body: "ok", headers: [] });
-    return Promise.resolve(undefined);
-  }) as never);
+function okResponse() {
+  return {
+    ok: true, status: 207, statusText: "Multi-Status", redirected: false,
+    headers: new Headers(), text: () => Promise.resolve("ok"),
+  } as Response;
 }
 
-describe("Insecure TLS bridge", () => {
-  it("is a Chromium feature", () => {
-    expect(supportsInsecureTls()).toBe(true);
-  });
+function webdavConfig(insecureTls = false): BackendConfig {
+  return {
+    type: "webdav", label: "WebDAV", enabled: true,
+    webdav: {
+      url: "https://self-signed.lan/dav/", username: "u", password: "p", insecureTls,
+    },
+  };
+}
 
-  it("declares the debugger permission Chromium requires (it cannot be optional)", async () => {
+describe("self-signed WebDAV certificates", () => {
+  it("does not ask for the debugger permission any more", async () => {
     const { readFileSync } = await import("node:fs");
     const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
-    expect(manifest.permissions).toContain("debugger");
+    expect(manifest.permissions).not.toContain("debugger");
     expect(manifest.optional_permissions).not.toContain("debugger");
   });
 
-  it("opens a bridge tab and turns off certificate checking via CDP", async () => {
-    answerBridge();
-    await enableInsecureTls();
-
-    const tabs = await browser.tabs.query({});
-    expect(tabs.some((t) => t.url?.endsWith("insecure-tls.html"))).toBe(true);
-    const commands = debug.__commands().map((c) => c.method);
-    expect(commands).toContain("Network.enable");
-    expect(commands).toContain("Network.setIgnoreCertificateErrors");
-    const set = debug.__commands().find((c) => c.method === "Network.setIgnoreCertificateErrors");
-    expect(set?.params).toEqual({ ignore: true });
+  it("opens the origin so the browser can show its own certificate warning", async () => {
+    const create = vi.spyOn(browser.tabs, "create").mockResolvedValue({ id: 42 } as never);
+    await openInsecureTlsTrustPage("https://user:pass@self-signed.lan:8443/dav/folder");
+    expect(create).toHaveBeenCalledWith({ url: "https://self-signed.lan:8443", active: true });
   });
 
-  it("detaches and closes the bridge when turned off", async () => {
-    answerBridge();
-    await enableInsecureTls();
-    await disableInsecureTls();
-    expect((await browser.tabs.query({})).some((t) => t.url?.endsWith("insecure-tls.html"))).toBe(false);
-    expect(await browser.storage.session.get("konode_insecure_tls_bridge_tab")).toEqual({});
+  it("refuses to open a URL that was never a valid WebDAV address", async () => {
+    const create = vi.spyOn(browser.tabs, "create").mockResolvedValue({ id: 42 } as never);
+    await expect(openInsecureTlsTrustPage("ftp://self-signed.lan/dav")).rejects.toThrow("valid http");
+    expect(create).not.toHaveBeenCalled();
   });
 
-  it("forwards a request through the bridge and keeps status, headers and redirected", async () => {
-    answerBridge({
-      ok: true,
-      status: 401,
-      statusText: "Unauthorized",
-      redirected: true,
-      headers: [["WWW-Authenticate", "Basic realm=\"dav\""]],
-      body: "denied",
-    });
-    await enableInsecureTls();
+  it("turns a bare fetch failure into a certificate/permission cure, keeping it retryable", () => {
+    const out = webdavFetchError(new TypeError("Failed to fetch"), "https://self-signed.lan/dav", true);
+    expect(out).toBeInstanceOf(TypeError);
+    expect(out.name).toBe("TypeError");
+    expect(out.message).toContain("self-signed.lan");
+    expect(out.message).toContain("Open server");
+    expect(out.message).toContain("Failed to fetch");
+  });
+
+  it("does not rewrite a real HTTP error", () => {
+    const original = new Error("WebDAV PUT failed: 401");
+    expect(webdavFetchError(original, "https://dav.example/dav", true)).toBe(original);
+  });
+});
+
+describe("WebDAV backend with self-signed certificates", () => {
+  it("uses ordinary fetch even when the option is on", async () => {
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(okResponse()));
+    vi.stubGlobal("fetch", fetchMock);
     const send = vi.spyOn(browser.tabs, "sendMessage");
 
-    const res = await insecureFetch("https://dav.example/konode", { method: "PROPFIND", headers: { Authorization: "Basic x" } });
-
-    expect(res.status).toBe(401);
-    expect(res.redirected).toBe(true);
-    expect(res.headers.get("WWW-Authenticate")).toBe("Basic realm=\"dav\"");
-    expect(await res.text()).toBe("denied");
-    const call = send.mock.calls.find(([, msg]) => (msg as { type?: string })?.type === "KONODE_TLS_FETCH");
-    expect((call?.[1] as { payload: { url: string; init: { method: string } } }).payload).toMatchObject({
-      url: "https://dav.example/konode",
-      init: { method: "PROPFIND" },
-    });
-  });
-
-  it("uses the bridge for a WebDAV backend with insecureTls on", async () => {
-    answerBridge();
-    const globalFetch = vi.fn(() => Promise.reject(new Error("plain fetch must not be used")));
-    vi.stubGlobal("fetch", globalFetch);
-    const cfg: BackendConfig = {
-      type: "webdav", label: "WebDAV", enabled: true,
-      webdav: { url: "https://self-signed.lan/dav/", username: "u", password: "p", insecureTls: true },
-    };
-
-    const result = await new WebDAVBackend(cfg).testConnection();
+    const result = await new WebDAVBackend(webdavConfig(true)).testConnection();
 
     expect(result.ok).toBe(true);
-    expect(globalFetch).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    expect(fetchMock).toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect((fetchMock.mock.calls[0][1] as RequestInit).credentials).toBe("omit");
   });
 
-  it("never bridges when the option is off", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({
-      ok: true, status: 207, redirected: false, headers: new Headers(), text: () => Promise.resolve(""),
-    } as Response)));
-    const send = vi.spyOn(browser.tabs, "sendMessage");
-    const cfg: BackendConfig = {
-      type: "webdav", label: "WebDAV", enabled: true,
-      webdav: { url: "https://dav.example/dav/", username: "u", password: "p" },
-    };
+  it("reports the certificate cure instead of a bare Failed to fetch", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
 
-    await new WebDAVBackend(cfg).testConnection();
+    const result = await new WebDAVBackend(webdavConfig(true)).testConnection();
 
-    expect(send).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("Open server");
+    expect(result.message).not.toBe("Failed to fetch");
+  });
+
+  it("points a first-time user at the self-signed setting when it is off", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+
+    const result = await new WebDAVBackend(webdavConfig(false)).testConnection();
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("Allow self-signed certificates");
   });
 });

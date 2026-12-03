@@ -5,12 +5,27 @@ All notable changes to Konode. Format loosely follows
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-03
+
 ### Changed
 
 - **Package CI now publishes each successful build.** A push to `main` or a manual run
   builds the source zips, creates a `ci-*` tag, and attaches both Chrome and Firefox
   zips plus their SHA-256 checksums to a GitHub Release for that tag. Pull requests still
   build and upload artifacts only; the official `v*` release workflow is unchanged.
+- **Self-signed WebDAV uses the browser's own certificate warning.** The `debugger`
+  permission and the CDP bridge tab are gone. Turning on **Allow self-signed certificates**
+  now opens the server in a normal tab; accept the warning there once, then sync normally.
+  This works in Firefox too, and no longer shows a "Debugger attached" infobar.
+
+### Fixed
+
+- **The Insecure TLS switch no longer reports `Network.setIgnoreCertificateErrors wasn't
+  found`.** That CDP command does not exist, and Chromium's extension debugger API does
+  not expose `Security.setIgnoreCertificateErrors` either, so the 1.8.0 bridge could never
+  work in a real browser. A failed WebDAV request no longer surfaces a bare **Failed to
+  fetch**: it now names the host and points at the certificate exception, host permission,
+  port and firewall as the things to check.
 
 ## [1.8.0] - 2026-12-03
 

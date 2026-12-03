@@ -66,15 +66,18 @@
     "message": "sünkroonis"
   },
   "opt_tls_section": {
-    "message": "Insecure TLS"
+    "message": "Ebakindel TLS"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "Luba isekallakirjutatud sertifikaadid"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "Brauserid ei luba laiendustel HTTPS-i sertifikaadi kontrolli välja lülitada. Kui see on sisse lülitatud, avab Konode serveri vahelehel, et saaksid sertifikaadi hoiatuse kord aktsepteerida, ja sünkroniseerib seejärel tavalise HTTPS-i kaudu. Kasuta ainult usaldusväärse serveri puhul."
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "Ükski brauser ei luba laiendusel sertifikaadivigu automaatselt ignoreerida. Paigalda serveri juursertifikaat, kasuta usaldusväärset sertifikaati või http:// usaldusväärses kohtvõrgus."
+  },
+  "opt_tls_open": {
+    "message": "Ava server"
   }
 }

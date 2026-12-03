@@ -1812,15 +1812,18 @@
     "message": "Отправить эту вкладку"
   },
   "opt_tls_section": {
-    "message": "Insecure TLS"
+    "message": "Небезопасный TLS"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "Разрешить самоподписанные сертификаты"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "Браузеры не разрешают расширениям отключать проверку сертификатов HTTPS. Если параметр включён, Konode открывает сервер во вкладке, чтобы вы один раз подтвердили предупреждение о сертификате, после чего синхронизация идёт по обычному HTTPS. Используйте только с доверенным сервером."
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "Ни один браузер не позволяет расширению автоматически игнорировать ошибки сертификата. Установите корневой сертификат сервера, используйте доверенный сертификат или http:// в доверенной локальной сети."
+  },
+  "opt_tls_open": {
+    "message": "Открыть сервер"
   }
 }

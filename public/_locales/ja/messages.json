@@ -168,15 +168,18 @@
     "message": "あなたのNextcloudかownCloudサーバー。"
   },
   "opt_tls_section": {
-    "message": "Insecure TLS"
+    "message": "安全でない TLS"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "自己署名証明書を許可"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "ブラウザーは拡張機能による HTTPS 証明書チェックの無効化を許可しません。オンにすると、Konode がサーバーをタブで開くので、証明書の警告を一度承認してください。以後は通常の HTTPS で同期します。信頼できるサーバーにだけ使用してください。"
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "どのブラウザーも拡張機能による証明書エラーの自動回避は許可しません。サーバーのルート証明書をインストールする、信頼できる証明書を使う、または信頼できる LAN で http:// を使用してください。"
+  },
+  "opt_tls_open": {
+    "message": "サーバーを開く"
   }
 }

@@ -1812,15 +1812,18 @@
     "message": "Enviar esta pestaña"
   },
   "opt_tls_section": {
-    "message": "Insecure TLS"
+    "message": "TLS inseguro"
   },
   "opt_tls_label": {
-    "message": "Ignore certificate errors"
+    "message": "Permitir certificados autofirmados"
   },
   "opt_tls_desc": {
-    "message": "Accept self-signed and untrusted certificates for WebDAV. Chromium only: it needs the debugger permission and shows a Debugger attached infobar. Use only on a network you trust."
+    "message": "Los navegadores no permiten que una extensión desactive la comprobación de certificados HTTPS. Si está activado, Konode abre el servidor en una pestaña para que acepte una vez la advertencia del certificado y después sincroniza por HTTPS normal. Úselo solo con servidores de confianza."
   },
   "opt_tls_unsupported": {
-    "message": "This browser cannot ignore certificate errors. Use http:// on a trusted LAN, or install the server certificate instead."
+    "message": "Ningún navegador permite omitir certificados automáticamente desde una extensión. Instale el certificado raíz del servidor, use un certificado de confianza o emplee http:// en una LAN de confianza."
+  },
+  "opt_tls_open": {
+    "message": "Abrir servidor"
   }
 }

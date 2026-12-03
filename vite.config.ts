@@ -23,9 +23,6 @@ export default defineConfig({
         popup:      resolve(__dirname, "popup.html"),
         options:    resolve(__dirname, "options.html"),
         onboarding: resolve(__dirname, "onboarding.html"),
-        // CDP bridge for Insecure TLS: a real tab the debugger attaches to, so
-        // self-signed WebDAV requests can bypass certificate errors.
-        insecureTls: resolve(__dirname, "insecure-tls.html"),
       },
       output: {
         entryFileNames: "[name].js",

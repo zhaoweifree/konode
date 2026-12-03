@@ -170,26 +170,6 @@ const tabsApi = {
     return Promise.resolve(id);
   },
 };
-// CDP transport used by the Insecure TLS bridge. Records the commands sent so a
-// test can prove `Network.setIgnoreCertificateErrors` was issued, not just that
-// the toggle flipped.
-const debuggerTargets = new Set();
-const debuggerCommands = [];
-const debuggerApi = {
-  getTargets: () => Promise.resolve(
-    [...debuggerTargets].map((tabId) => ({ tabId, attached: true, type: "page", id: String(tabId) })),
-  ),
-  attach: ({ tabId }) => { debuggerTargets.add(tabId); return Promise.resolve(); },
-  detach: ({ tabId }) => { debuggerTargets.delete(tabId); return Promise.resolve(); },
-  sendCommand: (_target, method, params) => {
-    debuggerCommands.push({ method, params });
-    return Promise.resolve();
-  },
-  __commands: () => debuggerCommands.slice(),
-  __reset: () => { debuggerTargets.clear(); debuggerCommands.length = 0; },
-};
-function resetDebugger() { debuggerApi.__reset(); }
-
 const tabGroupsApi = {
   get: (id) => (groupStore.has(id)
     ? Promise.resolve({ ...groupStore.get(id) })
@@ -447,7 +427,6 @@ function makeChrome() {
     },
     bookmarks: makeBookmarks(),
     tabs: tabsApi,
-    debugger: debuggerApi,
     tabGroups: tabGroupsApi,
     windows: windowsApi,
     history: histApi,
@@ -506,7 +485,6 @@ beforeEach(() => {
   resetBookmarks();
   resetHistory();
   resetTabs();
-  resetDebugger();
   resetSelfWrites();
   alarmStore = new Map();
 });
