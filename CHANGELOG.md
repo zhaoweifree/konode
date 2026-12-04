@@ -5,6 +5,23 @@ All notable changes to Konode. Format loosely follows
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-04
+
+### Fixed
+
+- **A plain `http://` WebDAV failure no longer talks about certificates.** The
+  self-signed-certificate setting is remembered per server, so editing `https://host` to
+  `http://host` left it on, and a plain-HTTP failure then told the user to accept a
+  browser certificate warning that can never appear. The advice now follows the scheme:
+  an `http://` failure names the address, the LAN bind (`0.0.0.0`) and the firewall
+  port, and an `https://` failure keeps the certificate and permission advice.
+- **A rewritten WebDAV network error keeps the browser's own message as its `cause`.**
+  The user-facing text is still the actionable one, but a bug report and a devtools
+  console can now show what the browser actually said.
+- **The "Allow self-signed certificates" switch has an accessible name.** It was the one
+  labelled toggle in Settings that rendered its label outside the `<label>` element
+  without an `aria-label`, so screen readers announced an unnamed checkbox.
+
 ## [1.8.1] - 2026-12-03
 
 ### Changed

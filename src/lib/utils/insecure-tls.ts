@@ -49,13 +49,24 @@ export function webdavFetchError(error: unknown, url: string, insecureTls: boole
   if (!looksLikeNetwork) return original;
 
   let host = "the WebDAV server";
-  try { host = new URL(url).host; } catch { /* keep the generic name */ }
+  let isHttps = true;
+  try {
+    const u = new URL(url);
+    host = u.host;
+    isHttps = u.protocol === "https:";
+  } catch { /* keep the generic name */ }
 
-  const advice = insecureTls
-    ? `Konode could not reach ${host}. With a self-signed certificate, open Settings → Insecure TLS, click "Open server", choose Advanced → Proceed on the browser's warning, then try again. Installing the server's root certificate is safer. (Browser fetch error: ${original.message})`
-    : `Konode could not reach ${host}. Check the address, port, firewall and certificate, and press Save in Settings → Storage so the browser grants access to this host. If the certificate is self-signed, turn on "Allow self-signed certificates" and follow the browser's warning. (Browser fetch error: ${original.message})`;
+  // Branch on the SCHEME as well as the flag. A plain http:// server has no certificate
+  // to accept, so naming one would send the user hunting for a browser warning that can
+  // never appear — and the flag can still be on from an address the user has since
+  // edited from https:// to http://.
+  const advice = !isHttps
+    ? `Konode could not reach ${host} over http://. Check the address and port, that the WebDAV server listens on the LAN interface (0.0.0.0) and not only on 127.0.0.1, and that the firewall on the server allows that port. (Browser fetch error: ${original.message})`
+    : insecureTls
+      ? `Konode could not reach ${host}. With a self-signed certificate, open Settings → Insecure TLS, click "Open server", choose Advanced → Proceed on the browser's warning, then try again. Installing the server's root certificate is safer. (Browser fetch error: ${original.message})`
+      : `Konode could not reach ${host}. Check the address, port, firewall and certificate, and press Save in Settings → Storage so the browser grants access to this host. If the certificate is self-signed, turn on "Allow self-signed certificates" and follow the browser's warning. (Browser fetch error: ${original.message})`;
 
-  const out = new TypeError(advice);
-  out.name = "TypeError";
-  return out;
+  // Keep the original as `cause`: the rewritten text is what the user reads, but a bug
+  // report needs the browser's own words (and, in a devtools console, its stack).
+  return new TypeError(advice, { cause: original });
 }

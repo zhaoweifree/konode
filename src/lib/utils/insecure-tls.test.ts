@@ -54,6 +54,23 @@ describe("self-signed WebDAV certificates", () => {
     expect(out.message).toContain("Failed to fetch");
   });
 
+  // The flag is remembered per backend, not per address: editing https://host to
+  // http://host leaves it on, and a certificate is not what a plain-HTTP failure is about.
+  it("does not talk about certificates when the address is plain http", () => {
+    const out = webdavFetchError(new TypeError("Failed to fetch"), "http://192.168.1.20:5244/dav", true);
+
+    expect(out.message).toContain("192.168.1.20:5244");
+    expect(out.message).toContain("0.0.0.0");
+    expect(out.message).not.toMatch(/certificate|self-signed/i);
+  });
+
+  it("keeps the browser's own error as the cause", () => {
+    const original = new TypeError("Failed to fetch");
+    const out = webdavFetchError(original, "https://self-signed.lan/dav", false);
+
+    expect((out as TypeError & { cause?: unknown }).cause).toBe(original);
+  });
+
   it("does not rewrite a real HTTP error", () => {
     const original = new Error("WebDAV PUT failed: 401");
     expect(webdavFetchError(original, "https://dav.example/dav", true)).toBe(original);

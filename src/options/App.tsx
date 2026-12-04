@@ -2291,6 +2291,7 @@ export default function OptionsApp() {
                     </div>
                     <label className="toggle-wrap">
                       <input type="checkbox" className="toggle-input"
+                        aria-label={t("opt_tls_label")}
                         checked={!!getBackend("webdav")?.webdav?.insecureTls}
                         onChange={(e) => void toggleInsecureTls(e.target.checked)} />
                       <span className="toggle-track"><span className="toggle-thumb" /></span>
