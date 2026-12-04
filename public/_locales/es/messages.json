@@ -476,6 +476,12 @@
   "onb_webdav_user_placeholder": {
     "message": "Nombre de usuario"
   },
+  "onb_tls_self_signed": {
+    "message": "Mi servidor usa un certificado autofirmado"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "Konode no puede saltarse la advertencia de certificado del navegador. Al marcarlo se abre el servidor: elige una vez «Avanzado → Continuar» y la primera sincronización usará HTTPS normal."
+  },
   "onb_webdav_pass_placeholder": {
     "message": "Contraseña / Token de la aplicación"
   },

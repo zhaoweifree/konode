@@ -21,6 +21,7 @@ import { exportExtensions } from "@/lib/handlers/extensions-handler";
 import { dataTypeAvailability, unsupportedReason, hasPermission } from "@/lib/utils/capabilities";
 import { detectBrowser, readDeviceBrowser } from "@/lib/utils/browser-identity";
 import { HttpError, rateLimitMessage } from "@/lib/utils/retry";
+import { isExplainedNetworkError } from "@/lib/utils/insecure-tls";
 import {
   getState,
   setState,
@@ -310,7 +311,13 @@ export async function explainSyncFailure(err: unknown, cfg: BackendConfig | unde
     : "your storage provider";
   // Cause and cure FIRST, original last. The popup clamps this to two lines, and it was
   // clamping away the half that says what to do about it.
-  return `${PERMISSION_LOST_PREFIX}${where}. Open Settings → Storage and press Save to grant it again. The request never left the browser: ${msg}`;
+  //
+  // The original is dropped when Konode already wrote the message: a WebDAV network
+  // failure arrives as "check the address, port, firewall and certificate", which is the
+  // wrong instruction for a request a missing host permission never let out of the
+  // browser. Two cures in one sentence is worse than the right one alone.
+  const lost = `${PERMISSION_LOST_PREFIX}${where}. Open Settings → Storage and press Save to grant it again.`;
+  return isExplainedNetworkError(err) ? lost : `${lost} The request never left the browser: ${msg}`;
 }
 
 export function statusAfterSync(problems: number, pendingConflicts: number): SyncState["status"] {

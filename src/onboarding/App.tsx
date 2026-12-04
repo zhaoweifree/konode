@@ -8,6 +8,7 @@ import {
 } from "@/lib/backends/dropbox-oauth";
 import { loadDraft, saveDraft, clearDraft, type DraftStep } from "@/lib/onboarding-draft";
 import { isRefusedHttpUrl, isSecureBackendUrl } from "@/lib/utils/url";
+import { openInsecureTlsTrustPage } from "@/lib/utils/insecure-tls";
 import { forgeBaseUrl } from "@/lib/backends/gitea-backend";
 import { inferS3Region, s3Target, s3SettingsProblem } from "@/lib/backends/s3-backend";
 
@@ -115,6 +116,10 @@ export default function OnboardingApp() {
   const [webdavUser, setWebdavUser] = useState("");
   const [webdavPass, setWebdavPass] = useState("");
   const [ncHost, setNcHost] = useState(""); // Nextcloud/ownCloud server host
+  // A LAN server behind its own certificate. The browser's warning has to be accepted by
+  // the user, so this only records the choice and opens the server once (see
+  // onb_tls_self_signed_desc); the backend keeps its own copy for wording later failures.
+  const [webdavSelfSigned, setWebdavSelfSigned] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
 
@@ -181,6 +186,9 @@ export default function OnboardingApp() {
   // A non-loopback http:// address now works for WebDAV; this only drives a warning
   // about the password being sent in the clear. Gitea/S3 still refuse theirs below.
   const webdavHttpWarning = isRefusedHttpUrl(effectiveWebdavUrl);
+  // A certificate only exists over TLS. Plain http:// has nothing to accept, so the
+  // checkbox is not offered there and cannot reach the saved backend either.
+  const webdavHttps = /^\s*https:\/\//i.test(effectiveWebdavUrl);
   const giteaBase = forgeBaseUrl(giteaUrl);
   const giteaUrlRefused = isRefusedHttpUrl(giteaUrl);
   // What the S3 fields add up to, as Settings would save them.
@@ -252,6 +260,38 @@ export default function OnboardingApp() {
       </div>
     </>
   );
+
+  // Self-signed WebDAV: an extension cannot skip the browser's certificate warning, so the
+  // only thing setup can do is store the choice and open the server once for the user to
+  // accept it. Offered only over https — a plain http:// LAN server has no certificate to
+  // accept, and the flag would then colour every later failure with the wrong advice.
+  // Ticking it starts the first sync that would otherwise fail with a bare "Failed to
+  // fetch", which is the report that produced this row.
+  const toggleSelfSigned = async (on: boolean) => {
+    setWebdavSelfSigned(on);
+    if (!on) return;
+    try {
+      await openInsecureTlsTrustPage(effectiveWebdavUrl);
+    } catch {
+      // Not a usable address yet: leave the box ticked and let the URL field finish first.
+    }
+  };
+
+  // Outside the card's own label, like the credential fields, so a click on the text does
+  // not pick the card instead of ticking the box.
+  const webdavSelfSignedRow = () => (webdavHttps ? (
+    <label style={S.excludeToggle}>
+      <input
+        type="checkbox" checked={webdavSelfSigned}
+        style={{ margin: "2px 0 0", accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
+        onChange={(e) => void toggleSelfSigned(e.target.checked)}
+      />
+      <span>
+        <span style={{ display: "block", fontSize: 13, color: "var(--text-primary)" }}>{t("onb_tls_self_signed")}</span>
+        <span style={{ display: "block", fontSize: 12, color: "var(--text-secondary)" }}>{t("onb_tls_self_signed_desc")}</span>
+      </span>
+    </label>
+  ) : null);
 
   // Encryption choice (made consciously on the "encrypt" step)
   const [encEnabled, setEncEnabled] = useState(false);
@@ -329,6 +369,7 @@ export default function OnboardingApp() {
         setWebdavUser(draft.webdavUser);
         setWebdavPass(draft.webdavPass);
         setNcHost(draft.ncHost);
+        setWebdavSelfSigned(draft.webdavSelfSigned);
         setDataTypes(draft.dataTypes);
         setExclusions(draft.bookmarkExclusions);
         setExcludeOpen(draft.bookmarkExclusions.length > 0);
@@ -355,7 +396,7 @@ export default function OnboardingApp() {
         githubToken, githubRepo, githubBranch,
         giteaUrl, giteaToken, giteaRepo, giteaBranch,
         s3Endpoint, s3Region, s3Bucket, s3AccessKeyId, s3SecretAccessKey,
-        webdavUrl, webdavUser, webdavPass, ncHost,
+        webdavUrl, webdavUser, webdavPass, ncHost, webdavSelfSigned,
         dataTypes, bookmarkExclusions: exclusions,
       }).catch(() => { /* a draft that cannot be written costs a retype, nothing more */ });
     }, 300);
@@ -363,7 +404,7 @@ export default function OnboardingApp() {
   }, [restored, step, deviceLabel, provider, githubToken, githubRepo, githubBranch,
     giteaUrl, giteaToken, giteaRepo, giteaBranch,
     s3Endpoint, s3Region, s3Bucket, s3AccessKeyId, s3SecretAccessKey,
-    webdavUrl, webdavUser, webdavPass, ncHost, dataTypes, exclusions]);
+    webdavUrl, webdavUser, webdavPass, ncHost, webdavSelfSigned, dataTypes, exclusions]);
 
   useEffect(() => {
     if (step !== "syncing") return;
@@ -557,7 +598,13 @@ export default function OnboardingApp() {
       } else if (backend === "webdav") {
         backends.push({
           type: "webdav" as const, label: "WebDAV", enabled: true,
-          webdav: { url: effectiveWebdavUrl, username: webdavUser, password: webdavPass },
+          // The flag only shapes the wording of a later network failure, so it is stored
+          // with the server it belongs to — and only when the address is TLS, where a
+          // certificate exists at all.
+          webdav: {
+            url: effectiveWebdavUrl, username: webdavUser, password: webdavPass,
+            ...(webdavSelfSigned && webdavHttps ? { insecureTls: true } : {}),
+          },
         });
       }
 
@@ -873,6 +920,7 @@ export default function OnboardingApp() {
                     <div style={S.authPanel} onClick={(e) => e.stopPropagation()}>
                       <input style={S.input} placeholder="cloud.example.com" /* an example host, the same in every language */
                         value={ncHost} onChange={(e) => setNcHost(e.target.value)} />
+                      {webdavSelfSignedRow()}
                       {webdavCreds()}
                       <div style={hintStyle}>
                         {effectiveWebdavUrl
@@ -892,6 +940,7 @@ export default function OnboardingApp() {
                       {webdavHttpWarning && (
                         <div style={hintStyle} role="status"><AlertTriangle size={12} style={{ flexShrink: 0 }} /> {t("webdav_err_http")}</div>
                       )}
+                      {webdavSelfSignedRow()}
                       {webdavCreds()}
                     </div>
                   )}

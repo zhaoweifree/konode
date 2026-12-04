@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { browser } from "@/lib/utils/ext";
-import { openInsecureTlsTrustPage, webdavFetchError } from "@/lib/utils/insecure-tls";
+import { openInsecureTlsTrustPage, webdavFetchError, isExplainedNetworkError } from "@/lib/utils/insecure-tls";
 import { WebDAVBackend } from "@/lib/backends/webdav-backend";
 import type { BackendConfig } from "@/lib/types";
 
@@ -74,6 +74,17 @@ describe("self-signed WebDAV certificates", () => {
   it("does not rewrite a real HTTP error", () => {
     const original = new Error("WebDAV PUT failed: 401");
     expect(webdavFetchError(original, "https://dav.example/dav", true)).toBe(original);
+  });
+
+  // The rewrite is marked so `explainSyncFailure()` can tell its own advice from a raw
+  // browser error, and drop it when a missing host permission is the real cause. The mark
+  // has to stay invisible: this message is logged, copied into reports and compared.
+  it("marks the rewritten error without changing how it looks", () => {
+    const out = webdavFetchError(new TypeError("Failed to fetch"), "https://self-signed.lan/dav", true);
+
+    expect(isExplainedNetworkError(out)).toBe(true);
+    expect(isExplainedNetworkError(new TypeError("Failed to fetch"))).toBe(false);
+    expect(Object.keys(out)).toEqual([]);
   });
 });
 

@@ -488,6 +488,12 @@
   "onb_webdav_user_placeholder": {
     "message": "Felhasználónév"
   },
+  "onb_tls_self_signed": {
+    "message": "A kiszolgálóm önaláírt tanúsítványt használ"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "A Konode nem tudja megkerülni a böngésző tanúsítványfigyelmeztetését. Bekapcsolva megnyílik a kiszolgáló: válaszd egyszer a „Speciális → Tovább” lehetőséget, utána az első szinkron normál HTTPS-en megy."
+  },
   "onb_webdav_pass_placeholder": {
     "message": "Jelszó / alkalmazás-token"
   },

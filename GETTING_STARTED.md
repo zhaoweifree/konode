@@ -112,10 +112,11 @@ if you enable encryption, the **same passphrase**) to sync together.
    sends your password with every request, so `http://` sends it readable to anyone on the
    path — use it only on a network you trust, and prefer `https://` when the server offers
    it. Konode shows a warning under the address to remind you. If the server's `https://`
-   uses a self-signed certificate, turn on **Allow self-signed certificates** further down
-   the Storage page; Konode opens the server in a tab, where you can accept the browser's
-   certificate warning once (see Troubleshooting). Konode creates a `konode/` folder for
-   its files.
+   uses a self-signed certificate, tick **My server uses a self-signed certificate** right
+   under the address (the setup wizard offers it too); Konode opens the server in a tab,
+   where you can accept the browser's certificate warning once (see Troubleshooting). The
+   same switch lives further down the Storage page in Settings. Konode creates a `konode/`
+   folder for its files.
    Gitea and S3 still require `https://` (except on `localhost`).
 
 <img src="docs/images/settings-storage.png" alt="Settings, Storage: the provider tiles with the Nextcloud / ownCloud panel open, asking for Server host, Username and Password / App token" width="560">

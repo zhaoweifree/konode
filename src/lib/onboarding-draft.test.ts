@@ -31,6 +31,7 @@ const DRAFT: Omit<OnboardingDraft, "savedAt"> = {
   webdavUser: "",
   webdavPass: "",
   ncHost: "",
+  webdavSelfSigned: false,
   dataTypes: { bookmarks: true, history: true, sessions: false, extensions: false },
   bookmarkExclusions: [{ path: ["bar", "Ext"], id: "20" }],
 };
@@ -98,6 +99,8 @@ describe("the setup wizard's draft", () => {
       step: "data", provider: null, githubToken: "", githubBranch: "main", webdavPass: "",
       dataTypes: { bookmarks: true, history: false, sessions: false, extensions: false },
       bookmarkExclusions: [],
+      // Written before the self-signed box existed: unticked, not undefined.
+      webdavSelfSigned: false,
     });
   });
 

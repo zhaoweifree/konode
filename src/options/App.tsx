@@ -1069,6 +1069,13 @@ export default function OptionsApp() {
     else setTlsError(null);
   };
 
+  // A certificate only exists over TLS, so the whole section is meaningless for a plain
+  // http:// LAN server — there is no warning to accept, and the switch would only make
+  // later failures describe a certificate the connection never had. Setup hides it the
+  // same way; the flag is still remembered per backend, so editing https:// to http://
+  // and back does not lose the choice.
+  const webdavIsHttps = /^\s*https:\/\//i.test(getBackend("webdav")?.webdav?.url ?? "");
+
   // Gitea / Forgejo: the instance is a host of the user's own, like a WebDAV server, so the
   // same rules hold: http is refused before the prompt (#83), and the request is the first
   // thing awaited, so it keeps the click's gesture (`forgeBaseUrl` is synchronous).
@@ -2278,8 +2285,9 @@ export default function OptionsApp() {
               </div>
 
               {/* Certificate checking is a property of the WebDAV connection, so the
-                  switch sits here beside the provider and its other connection settings. */}
-              {settings.active_backend === "webdav" && (
+                  switch sits here beside the provider and its other connection settings.
+                  Only over https: see webdavIsHttps. */}
+              {settings.active_backend === "webdav" && webdavIsHttps && (
                 <div className="settings-section">
                   <div className="settings-card-head">{t("opt_tls_section")}</div>
                   <div className="settings-row">
@@ -2297,9 +2305,14 @@ export default function OptionsApp() {
                       <span className="toggle-track"><span className="toggle-thumb" /></span>
                     </label>
                   </div>
+                  {/* One or the other, never both: with the switch on, "no browser can
+                      bypass certificates" sitting beside "Open server" reads as a warning
+                      that the option just turned on does not work. */}
                   <div className="settings-row" style={{ paddingTop: 0 }}>
                     <div className="settings-row-left">
-                      <div className="row-desc" style={{ color: "var(--warn-text)" }}>{t("opt_tls_unsupported")}</div>
+                      {!getBackend("webdav")?.webdav?.insecureTls && (
+                        <div className="row-desc" style={{ color: "var(--warn-text)" }}>{t("opt_tls_unsupported")}</div>
+                      )}
                     </div>
                     {!!getBackend("webdav")?.webdav?.insecureTls && (
                       <button className="btn-secondary" style={{ flexShrink: 0 }}

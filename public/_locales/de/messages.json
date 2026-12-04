@@ -488,6 +488,12 @@
   "onb_webdav_user_placeholder": {
     "message": "Benutzername"
   },
+  "onb_tls_self_signed": {
+    "message": "Mein Server verwendet ein selbstsigniertes Zertifikat"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "Konode kann die Zertifikatswarnung des Browsers nicht überspringen. Wenn du das hier anhakst, öffnet sich der Server: wähle dort einmal „Erweitert → Trotzdem fortfahren“, danach läuft der erste Abgleich über normales HTTPS."
+  },
   "onb_webdav_pass_placeholder": {
     "message": "Passwort / App-Token"
   },

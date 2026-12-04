@@ -54,6 +54,8 @@ export interface OnboardingDraft {
   webdavUser: string;
   webdavPass: string;
   ncHost: string;
+  /** The server's certificate is self-signed, checked at the setup step. */
+  webdavSelfSigned: boolean;
   dataTypes: Record<DataType, boolean>;
   bookmarkExclusions: BookmarkExclusion[];
 }
@@ -127,6 +129,8 @@ function validDraft(raw: Partial<OnboardingDraft>, now: number): OnboardingDraft
     webdavUser: str(raw.webdavUser),
     webdavPass: str(raw.webdavPass),
     ncHost: str(raw.ncHost),
+    // A draft written before this existed is the same as a box left unticked.
+    webdavSelfSigned: raw.webdavSelfSigned === true,
     dataTypes: Object.fromEntries(
       DATA_TYPES.map((t) => [t, typeof types[t] === "boolean" ? (types[t] as boolean) : t === "bookmarks"])
     ) as Record<DataType, boolean>,

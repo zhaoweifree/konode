@@ -595,6 +595,12 @@
   "onb_webdav_user_placeholder": {
     "message": "Username"
   },
+  "onb_tls_self_signed": {
+    "message": "My server uses a self-signed certificate"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "Konode cannot skip the browser's certificate warning. Ticking this opens the server so you can choose Advanced → Proceed once; the first sync then runs over normal HTTPS."
+  },
   "onb_webdav_pass_placeholder": {
     "message": "Password / App token"
   },

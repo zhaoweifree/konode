@@ -33,6 +33,21 @@ export async function openInsecureTlsTrustPage(url: string | undefined): Promise
 }
 
 /**
+ * Marks a message Konode has already rewritten with its own advice, so a later
+ * layer does not staple a second, possibly contradictory instruction to it.
+ * `explainSyncFailure()` is that layer: when the host permission is gone it says
+ * "the request never left the browser, re-grant it" — and appending our "check the
+ * firewall and the certificate" to the same sentence tells the user to do two
+ * different things about a request that never left.
+ */
+const EXPLAINED = "konodeExplained";
+
+/** True when the error text is Konode's own, already actionable, advice. */
+export function isExplainedNetworkError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { konodeExplained?: unknown })[EXPLAINED] === true;
+}
+
+/**
  * Turn a bare network failure into something the user can act on. A certificate
  * exception, a revoked host permission and a dead port ALL surface as a
  * TypeError from fetch(), so the message covers all three without guessing.
@@ -68,5 +83,9 @@ export function webdavFetchError(error: unknown, url: string, insecureTls: boole
 
   // Keep the original as `cause`: the rewritten text is what the user reads, but a bug
   // report needs the browser's own words (and, in a devtools console, its stack).
-  return new TypeError(advice, { cause: original });
+  const out = new TypeError(advice, { cause: original });
+  // Non-enumerable: it is a hint for our own error handling, not part of the message that
+  // gets logged, copied or sent anywhere.
+  Object.defineProperty(out, EXPLAINED, { value: true });
+  return out;
 }

@@ -476,6 +476,12 @@
   "onb_webdav_user_placeholder": {
     "message": "用户名"
   },
+  "onb_tls_self_signed": {
+    "message": "我的服务器使用自签名证书"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "Konode 无法跳过浏览器的证书警告。勾选后会打开服务器，请在警告页选择“高级 → 继续访问”，此后即可使用正常的 HTTPS。"
+  },
   "onb_webdav_pass_placeholder": {
     "message": "密码 / 应用令牌"
   },

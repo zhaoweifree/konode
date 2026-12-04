@@ -5,6 +5,34 @@ All notable changes to Konode. Format loosely follows
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-04
+
+### Added
+
+- **The setup wizard can accept a self-signed WebDAV certificate.** The custom WebDAV and
+  Nextcloud panels now carry a **My server uses a self-signed certificate** box under the
+  address. Ticking it opens the server once, so the browser's warning can be accepted
+  before the first sync, and the choice is saved with the backend (`insecureTls`) so later
+  failures get the right advice. It is offered only for `https://` addresses, where a
+  certificate exists at all, and it survives a reload as part of the setup draft. Before
+  this, a first run against such a server always failed once and sent the user to Settings.
+
+### Fixed
+
+- **Settings only offers the certificate switch where a certificate exists.** The
+  **Allow self-signed certificates** section is now hidden for a plain `http://` WebDAV
+  address, the same rule the setup wizard already used: there is no warning to accept, and
+  the switch only made later failures describe a certificate the connection never had.
+- **"Automatic certificate bypass is not available in any browser" no longer sits under an
+  enabled switch.** It is the answer to "why does this not just work", so it is now shown
+  only while the switch is off; once it is on, the **Open server** button takes its place
+  instead of a warning that reads as if the option does nothing.
+- **A lost host permission no longer comes with unrelated firewall advice.** A WebDAV
+  network failure is rewritten to suggest checking the address, port, firewall and
+  certificate; the permission check then added "the request never left the browser,
+  re-grant it" to the same sentence. The rewritten message is now marked as already
+  explained, so the permission branch drops it and leaves only the cause that applies.
+
 ## [1.8.2] - 2026-12-04
 
 ### Fixed

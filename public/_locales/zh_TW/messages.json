@@ -488,6 +488,12 @@
   "onb_webdav_user_placeholder": {
     "message": "使用者名稱"
   },
+  "onb_tls_self_signed": {
+    "message": "我的伺服器使用自簽章憑證"
+  },
+  "onb_tls_self_signed_desc": {
+    "message": "Konode 無法略過瀏覽器的憑證警告。勾選後會開啟伺服器，請在警告頁選擇「進階 → 繼續前往」，此後即可使用正常的 HTTPS。"
+  },
   "onb_webdav_pass_placeholder": {
     "message": "密碼 / 應用程式權杖"
   },

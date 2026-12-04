@@ -179,7 +179,8 @@ for a home server, a reverse proxy with a certificate (for example from Let's En
 it. Gitea and S3 still refuse `http://` except on `localhost` or `127.0.0.1`.
 
 **The WebDAV server uses a self-signed certificate — `NET::ERR_CERT_AUTHORITY_INVALID`.**
-Turn on Settings → Storage → **Allow self-signed certificates**. Browsers do not let an
+Turn on Settings → Storage → **Allow self-signed certificates** — or, during setup, tick
+**My server uses a self-signed certificate** under the WebDAV address. Browsers do not let an
 extension switch off certificate checks, so Konode opens the server in a normal tab:
 choose **Advanced → Proceed** there, then press **Test connection** or **Sync now** again.
 The browser stores that exception for the host, and Konode can then use ordinary HTTPS.

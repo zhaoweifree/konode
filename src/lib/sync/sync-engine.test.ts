@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { SyncEngine, statusAfterSync, conflictsThatCanExist, conflictsStillOpen, explainSyncFailure, backendOrigins } from "@/lib/sync/sync-engine";
 import { HttpError } from "@/lib/utils/retry";
+import { webdavFetchError } from "@/lib/utils/insecure-tls";
 import { BADGE_TEXT, BADGE_COLORS, PERMISSION_LOST_PREFIX } from "@/lib/constants";
 import { createKeyVerifier } from "@/lib/crypto/encryption";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, getState, setState, setTombstones, acquireSyncLock, KEYS, getRemoteSessions, normalizeRemoteExtensions, getBulkDeleteApproval, setBulkDeleteApproval, getListFailureNoted } from "@/lib/utils/storage";
@@ -1984,6 +1985,20 @@ describe("explainSyncFailure: a request that never left the browser", () => {
     permissionsHeld(true);
     const network = await explainSyncFailure(new TypeError("NetworkError when attempting to fetch resource"), webdav);
     expect(network.startsWith(PERMISSION_LOST_PREFIX)).toBe(false);
+  });
+
+  it("drops the WebDAV advice when the permission is the real cause", async () => {
+    // Both layers describe the same failure. Ours says "check the address, port,
+    // firewall and certificate"; this one says the request never left the browser.
+    // Telling someone to check a firewall for a request that was never sent is how a
+    // correct diagnosis gets ignored.
+    permissionsHeld(false);
+    const explained = webdavFetchError(new TypeError("Failed to fetch"), "https://self-signed.lan/dav", true);
+    const msg = await explainSyncFailure(explained, webdav);
+
+    expect(msg.startsWith(PERMISSION_LOST_PREFIX)).toBe(true);
+    expect(msg).toContain("grant it again");
+    expect(msg).not.toMatch(/firewall|certificate/i);
   });
 
   it("leaves the message alone when the permission IS held", async () => {
